@@ -144,6 +144,13 @@ public class MobDropManager {
 
     boolean overrideDrops = section.getBoolean("override_default_drops", false);
     boolean overrideExperience = section.getBoolean("override_default_experience", false);
+    if (overrideDrops && drops.isEmpty() && section.contains("drops")) {
+      List<?> configuredDrops = section.getList("drops");
+      if (configuredDrops == null || !configuredDrops.isEmpty()) {
+        warn(where + " has no valid replacement drops. Skipping.");
+        return null;
+      }
+    }
     if (drops.isEmpty() && !overrideDrops && !overrideExperience && experience[1] <= 0) {
       warn(where + " has no valid drops. Skipping.");
       return null;
