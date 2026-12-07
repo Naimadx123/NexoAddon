@@ -95,6 +95,20 @@ public class MobDropManager {
 
   private MobDropRule parseRule(String id, ConfigurationSection section, String fileName) {
     String where = "mob drop rule `" + id + "` (" + fileName + ")";
+    for (String key : List.of("entities", "mythic_mobs", "tags", "worlds")) {
+      if (!section.contains(key)) continue;
+      List<?> values = section.getList(key);
+      if (values == null || !values.stream().allMatch(value -> value instanceof String && !value.toString().isBlank())) {
+        warn("Expected a list of non-blank names for `" + key + "` in " + where + ". Skipping.");
+        return null;
+      }
+    }
+    for (String key : List.of("require_player_kill", "exclude_spawner_mobs")) {
+      if (section.contains(key) && !section.isBoolean(key)) {
+        warn("Expected true or false for `" + key + "` in " + where + ". Skipping.");
+        return null;
+      }
+    }
 
     Set<EntityType> entities = new HashSet<>();
     for (String name : section.getStringList("entities")) {
