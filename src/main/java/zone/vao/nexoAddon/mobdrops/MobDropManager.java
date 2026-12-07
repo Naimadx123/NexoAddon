@@ -96,32 +96,10 @@ public class MobDropManager {
 
   private MobDropRule parseRule(String id, ConfigurationSection section, String fileName) {
     String where = "mob drop rule `" + id + "` (" + fileName + ")";
-    for (String key : List.of("entities", "mythic_mobs", "tags", "worlds")) {
-      if (!section.contains(key)) continue;
-      List<?> values = section.getList(key);
-      if (values == null || !values.stream().allMatch(value -> value instanceof String && !value.toString().isBlank())) {
-        warn("Expected a list of non-blank names for `" + key + "` in " + where + ". Skipping.");
-        return null;
-      }
-    }
-    for (String key : List.of("require_player_kill", "exclude_spawner_mobs")) {
-      if (section.contains(key) && !section.isBoolean(key)) {
-        warn("Expected true or false for `" + key + "` in " + where + ". Skipping.");
-        return null;
-      }
-    }
+    if (!hasValidFilters(section, where)) return null;
 
-    Set<EntityType> entities = new HashSet<>();
-    for (String name : section.getStringList("entities")) {
-      EntityType type = parseEntityType(name);
-      if (type == null) warn("Unknown entity type `" + name + "` in " + where + ".");
-      else entities.add(type);
-    }
-
-    Set<String> mythicMobs = lowercase(section.getStringList("mythic_mobs"));
-    if (!mythicMobs.isEmpty() && !plugin.isMythicMobsLoaded())
-      warn("MythicMobs is not loaded, `mythic_mobs` in " + where + " will never match.");
-
+    Set<EntityType> entities = parseEntityTypes(section, where);
+    Set<String> mythicMobs = parseMythicMobs(section, where);
     Set<String> tags = lowercase(section.getStringList("tags"));
     Set<String> worlds = lowercase(section.getStringList("worlds"));
 
@@ -136,22 +114,10 @@ public class MobDropManager {
       experience = new int[]{0, 0};
     }
 
-    List<MobDrop> drops = new ArrayList<>();
-    List<Map<?, ?>> dropMaps = section.getMapList("drops");
-    for (int i = 0; i < dropMaps.size(); i++) {
-      MobDrop drop = parseDrop(dropMaps.get(i), where + " drop #" + (i + 1));
-      if (drop != null) drops.add(drop);
-    }
-
     boolean overrideDrops = section.getBoolean("override_default_drops", false);
     boolean overrideExperience = section.getBoolean("override_default_experience", false);
-    if (overrideDrops && drops.isEmpty() && section.contains("drops")) {
-      List<?> configuredDrops = section.getList("drops");
-      if (configuredDrops == null || !configuredDrops.isEmpty()) {
-        warn(where + " has no valid replacement drops. Skipping.");
-        return null;
-      }
-    }
+    List<MobDrop> drops = parseDrops(section, where, overrideDrops);
+    if (drops == null) return null;
     if (drops.isEmpty() && !overrideDrops && !overrideExperience && experience[1] <= 0) {
       warn(where + " has no valid drops. Skipping.");
       return null;
@@ -159,7 +125,7 @@ public class MobDropManager {
 
     return new MobDropRule(
         id,
-        Set.copyOf(entities),
+        entities,
         mythicMobs,
         tags,
         worlds,
@@ -169,8 +135,43 @@ public class MobDropManager {
         overrideExperience,
         experience[0],
         experience[1],
-        List.copyOf(drops)
+        drops
     );
+  }
+
+  private boolean hasValidFilters(ConfigurationSection section, String where) {
+    for (String key : List.of("entities", "mythic_mobs", "tags", "worlds")) {
+      if (!section.contains(key)) continue;
+      List<?> values = section.getList(key);
+      if (values == null || !values.stream().allMatch(value -> value instanceof String && !value.toString().isBlank())) {
+        warn("Expected a list of non-blank names for `" + key + "` in " + where + ". Skipping.");
+        return false;
+      }
+    }
+    for (String key : List.of("require_player_kill", "exclude_spawner_mobs")) {
+      if (section.contains(key) && !section.isBoolean(key)) {
+        warn("Expected true or false for `" + key + "` in " + where + ". Skipping.");
+        return false;
+      }
+    }
+    return true;
+  }
+
+  private Set<EntityType> parseEntityTypes(ConfigurationSection section, String where) {
+    Set<EntityType> entities = new HashSet<>();
+    for (String name : section.getStringList("entities")) {
+      EntityType type = parseEntityType(name);
+      if (type == null) warn("Unknown entity type `" + name + "` in " + where + ".");
+      else entities.add(type);
+    }
+    return Set.copyOf(entities);
+  }
+
+  private Set<String> parseMythicMobs(ConfigurationSection section, String where) {
+    Set<String> mythicMobs = lowercase(section.getStringList("mythic_mobs"));
+    if (!mythicMobs.isEmpty() && !plugin.isMythicMobsLoaded())
+      warn("MythicMobs is not loaded, `mythic_mobs` in " + where + " will never match.");
+    return mythicMobs;
   }
 
   static boolean hasValidSelector(ConfigurationSection section, Set<EntityType> entities, Set<String> mythicMobs, Set<String> tags) {
@@ -180,6 +181,23 @@ public class MobDropManager {
 
     List<?> configuredEntities = section.getList("entities");
     return configuredEntities != null && configuredEntities.isEmpty();
+  }
+
+  private List<MobDrop> parseDrops(ConfigurationSection section, String where, boolean overrideDrops) {
+    List<MobDrop> drops = new ArrayList<>();
+    List<Map<?, ?>> dropMaps = section.getMapList("drops");
+    for (int i = 0; i < dropMaps.size(); i++) {
+      MobDrop drop = parseDrop(dropMaps.get(i), where + " drop #" + (i + 1));
+      if (drop != null) drops.add(drop);
+    }
+    if (overrideDrops && drops.isEmpty() && section.contains("drops")) {
+      List<?> configuredDrops = section.getList("drops");
+      if (configuredDrops == null || !configuredDrops.isEmpty()) {
+        warn(where + " has no valid replacement drops. Skipping.");
+        return null;
+      }
+    }
+    return List.copyOf(drops);
   }
 
   private MobDrop parseDrop(Map<?, ?> map, String where) {
