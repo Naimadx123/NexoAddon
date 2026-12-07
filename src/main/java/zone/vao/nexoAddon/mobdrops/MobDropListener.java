@@ -1,5 +1,6 @@
 package zone.vao.nexoAddon.mobdrops;
 
+import org.bukkit.Bukkit;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
@@ -30,7 +31,7 @@ public class MobDropListener implements Listener {
     if (rules.stream().anyMatch(MobDropRule::overrideDefaultDrops)) event.getDrops().clear();
 
     long experience = rules.stream().anyMatch(MobDropRule::overrideDefaultExperience) ? 0 : event.getDroppedExp();
-    int lootingLevel = lootingLevel(entity.getKiller());
+    int lootingLevel = lootingLevel(entity, rules);
 
     for (MobDropRule rule : rules) {
       experience += rule.rollExperience();
@@ -42,8 +43,12 @@ public class MobDropListener implements Listener {
     event.setDroppedExp(Math.clamp(experience, 0, Integer.MAX_VALUE));
   }
 
-  private static int lootingLevel(Player killer) {
-    if (killer == null) return 0;
+  private static int lootingLevel(LivingEntity entity, List<MobDropRule> rules) {
+    boolean usesLooting = rules.stream().flatMap(rule -> rule.drops().stream()).anyMatch(drop -> drop.lootingBonus() != 0);
+    if (!usesLooting) return 0;
+
+    Player killer = entity.getKiller();
+    if (killer == null || !Bukkit.isOwnedByCurrentRegion(killer)) return 0;
     ItemStack weapon = killer.getInventory().getItemInMainHand();
     return weapon.isEmpty() ? 0 : weapon.getEnchantmentLevel(Enchantment.LOOTING);
   }
