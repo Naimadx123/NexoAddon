@@ -12,7 +12,8 @@ public record MobDrop(String itemId, ItemStack template, int minAmount, int maxA
     double effectiveChance = chance + lootingBonus * Math.max(0, lootingLevel);
     if (ThreadLocalRandom.current().nextDouble() >= effectiveChance) return List.of();
 
-    int amount = minAmount == maxAmount ? minAmount : ThreadLocalRandom.current().nextInt(minAmount, maxAmount + 1);
+    int amount = minAmount == maxAmount ? minAmount
+        : (int) ThreadLocalRandom.current().nextLong(minAmount, (long) maxAmount + 1);
     if (amount <= 0) return List.of();
 
     int maxStackSize = Math.max(1, template.getMaxStackSize());

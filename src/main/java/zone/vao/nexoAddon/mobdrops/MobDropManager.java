@@ -14,6 +14,7 @@ import org.bukkit.inventory.ItemStack;
 import zone.vao.nexoAddon.NexoAddon;
 
 import java.io.File;
+import java.math.BigDecimal;
 import java.util.*;
 
 public class MobDropManager {
@@ -240,12 +241,12 @@ public class MobDropManager {
 
   private static int[] parseRange(Object value, int defaultValue) {
     if (value == null) return new int[]{defaultValue, defaultValue};
-    if (value instanceof Number number) {
-      int amount = number.intValue();
-      return amount < 0 ? null : new int[]{amount, amount};
-    }
     String text = value.toString().trim();
     try {
+      if (value instanceof Number) {
+        int amount = new BigDecimal(text).intValueExact();
+        return amount < 0 ? null : new int[]{amount, amount};
+      }
       int separator = text.indexOf('-', 1);
       if (separator < 0) {
         int amount = Integer.parseInt(text);
@@ -256,7 +257,7 @@ public class MobDropManager {
       int min = Math.min(first, second);
       int max = Math.max(first, second);
       return min < 0 ? null : new int[]{min, max};
-    } catch (NumberFormatException e) {
+    } catch (NumberFormatException | ArithmeticException e) {
       return null;
     }
   }

@@ -29,7 +29,7 @@ public class MobDropListener implements Listener {
 
     if (rules.stream().anyMatch(MobDropRule::overrideDefaultDrops)) event.getDrops().clear();
 
-    int experience = rules.stream().anyMatch(MobDropRule::overrideDefaultExperience) ? 0 : event.getDroppedExp();
+    long experience = rules.stream().anyMatch(MobDropRule::overrideDefaultExperience) ? 0 : event.getDroppedExp();
     int lootingLevel = lootingLevel(entity.getKiller());
 
     for (MobDropRule rule : rules) {
@@ -39,7 +39,7 @@ public class MobDropListener implements Listener {
       }
     }
 
-    event.setDroppedExp(Math.max(0, experience));
+    event.setDroppedExp(Math.clamp(experience, 0, Integer.MAX_VALUE));
   }
 
   private static int lootingLevel(Player killer) {

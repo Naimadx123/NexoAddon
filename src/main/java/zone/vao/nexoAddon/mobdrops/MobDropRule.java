@@ -41,6 +41,6 @@ public record MobDropRule(
   public int rollExperience() {
     if (maxExperience <= 0) return Math.max(0, minExperience);
     if (minExperience == maxExperience) return minExperience;
-    return ThreadLocalRandom.current().nextInt(minExperience, maxExperience + 1);
+    return (int) ThreadLocalRandom.current().nextLong(minExperience, (long) maxExperience + 1);
   }
 }
