@@ -110,8 +110,8 @@ public class MobDropManager {
     Set<String> tags = lowercase(section.getStringList("tags"));
     Set<String> worlds = lowercase(section.getStringList("worlds"));
 
-    if (entities.isEmpty() && mythicMobs.isEmpty() && tags.isEmpty()) {
-      warn(where + " has no valid `entities`, `mythic_mobs` or `tags`. Skipping.");
+    if (!hasValidSelector(section, entities, mythicMobs, tags)) {
+      warn(where + " has no valid mob selector. Skipping.");
       return null;
     }
 
@@ -149,6 +149,15 @@ public class MobDropManager {
         experience[1],
         List.copyOf(drops)
     );
+  }
+
+  static boolean hasValidSelector(ConfigurationSection section, Set<EntityType> entities, Set<String> mythicMobs, Set<String> tags) {
+    if (!entities.isEmpty() || !mythicMobs.isEmpty()) return true;
+    if (tags.isEmpty()) return false;
+    if (!section.contains("entities")) return true;
+
+    List<?> configuredEntities = section.getList("entities");
+    return configuredEntities != null && configuredEntities.isEmpty();
   }
 
   private MobDrop parseDrop(Map<?, ?> map, String where) {
