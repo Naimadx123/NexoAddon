@@ -2,6 +2,8 @@ package zone.vao.nexoAddon.mobdrops;
 
 import io.lumine.mythic.bukkit.MythicBukkit;
 import io.lumine.mythic.bukkit.events.MythicMobDeathEvent;
+import io.lumine.mythic.bukkit.events.MythicMobLootDropEvent;
+import io.lumine.mythic.core.drops.droppables.ExperienceDrop;
 import io.lumine.mythic.core.mobs.ActiveMob;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Entity;
@@ -28,6 +30,16 @@ public class MythicMobDropListener implements Listener {
   }
 
   @EventHandler(priority = EventPriority.HIGHEST)
+  public void onMythicMobLootDrop(MythicMobLootDropEvent event) {
+    if (!(event.getEntity() instanceof LivingEntity entity)) return;
+    if (!shouldOverrideDrops(entity, event.getMob().getMobType())) return;
+
+    event.getPhysicalDrops().clear();
+    // MobDropListener handles experience separately in EntityDeathEvent.
+    event.getIntangibleDrops().removeIf(drop -> !(drop instanceof ExperienceDrop));
+  }
+
+  @EventHandler(priority = EventPriority.HIGHEST)
   public void onMythicMobDeath(MythicMobDeathEvent event) {
     if (!(event.getEntity() instanceof LivingEntity entity)) return;
     String type = event.getMob().getMobType();
@@ -35,10 +47,11 @@ public class MythicMobDropListener implements Listener {
     recentDeaths.put(uuid, type);
     Bukkit.getGlobalRegionScheduler().runDelayed(NexoAddon.getInstance(), task -> recentDeaths.remove(uuid), 20L);
 
-    MobDropManager manager = NexoAddon.getInstance().getMobDropManager();
-    if (manager == null || manager.isEmpty()) return;
+    if (shouldOverrideDrops(entity, type)) event.setDrops(new ArrayList<>());
+  }
 
-    boolean override = manager.matching(entity, type).stream().anyMatch(MobDropRule::overrideDefaultDrops);
-    if (override) event.setDrops(new ArrayList<>());
+  private static boolean shouldOverrideDrops(LivingEntity entity, String type) {
+    MobDropManager manager = NexoAddon.getInstance().getMobDropManager();
+    return manager != null && manager.matching(entity, type).stream().anyMatch(MobDropRule::overrideDefaultDrops);
   }
 }
