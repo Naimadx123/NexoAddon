@@ -35,7 +35,6 @@ public class MythicMobDropListener implements Listener {
     if (!shouldOverrideDrops(entity, event.getMob().getMobType())) return;
 
     event.getPhysicalDrops().clear();
-    // MobDropListener handles experience separately in EntityDeathEvent.
     event.getIntangibleDrops().removeIf(drop -> !(drop instanceof ExperienceDrop));
   }
 
