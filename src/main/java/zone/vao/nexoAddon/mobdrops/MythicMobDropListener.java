@@ -23,10 +23,8 @@ public class MythicMobDropListener implements Listener {
   private static final Map<UUID, String> recentDeaths = new ConcurrentHashMap<>();
 
   public static String mobType(Entity entity) {
-    String type = MythicBukkit.inst().getMobManager().getActiveMob(entity.getUniqueId())
-        .map(ActiveMob::getMobType)
-        .orElse(null);
-    return type != null ? type : recentDeaths.get(entity.getUniqueId());
+    return MythicBukkit.inst().getMobManager().getActiveMob(entity.getUniqueId())
+        .map(ActiveMob::getMobType).orElseGet(() -> recentDeaths.get(entity.getUniqueId()));
   }
 
   @EventHandler(priority = EventPriority.HIGHEST)
