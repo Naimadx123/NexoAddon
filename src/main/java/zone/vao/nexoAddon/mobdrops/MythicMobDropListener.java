@@ -31,8 +31,10 @@ public class MythicMobDropListener implements Listener {
 
   @EventHandler(priority = EventPriority.HIGHEST)
   public void onMythicMobLootDrop(MythicMobLootDropEvent event) {
+    MobDropManager manager = NexoAddon.getInstance().getMobDropManager();
+    if (manager == null || manager.isEmpty()) return;
     if (!(event.getEntity() instanceof LivingEntity entity)) return;
-    if (!shouldOverrideDrops(entity, event.getMob().getMobType())) return;
+    if (!shouldOverrideDrops(manager, entity, event.getMob().getMobType())) return;
 
     event.getPhysicalDrops().clear();
     event.getIntangibleDrops().removeIf(drop -> !(drop instanceof ExperienceDrop));
@@ -40,17 +42,19 @@ public class MythicMobDropListener implements Listener {
 
   @EventHandler(priority = EventPriority.HIGHEST)
   public void onMythicMobDeath(MythicMobDeathEvent event) {
+    NexoAddon plugin = NexoAddon.getInstance();
+    MobDropManager manager = plugin.getMobDropManager();
+    if (manager == null || manager.isEmpty()) return;
     if (!(event.getEntity() instanceof LivingEntity entity)) return;
     String type = event.getMob().getMobType();
     UUID uuid = entity.getUniqueId();
     recentDeaths.put(uuid, type);
-    Bukkit.getGlobalRegionScheduler().runDelayed(NexoAddon.getInstance(), task -> recentDeaths.remove(uuid), 20L);
+    Bukkit.getGlobalRegionScheduler().runDelayed(plugin, task -> recentDeaths.remove(uuid), 20L);
 
-    if (shouldOverrideDrops(entity, type)) event.setDrops(new ArrayList<>());
+    if (shouldOverrideDrops(manager, entity, type)) event.setDrops(new ArrayList<>());
   }
 
-  private static boolean shouldOverrideDrops(LivingEntity entity, String type) {
-    MobDropManager manager = NexoAddon.getInstance().getMobDropManager();
-    return manager != null && manager.matching(entity, type).stream().anyMatch(MobDropRule::overrideDefaultDrops);
+  private static boolean shouldOverrideDrops(MobDropManager manager, LivingEntity entity, String type) {
+    return manager.matching(entity, type).stream().anyMatch(MobDropRule::overrideDefaultDrops);
   }
 }
