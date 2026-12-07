@@ -36,6 +36,9 @@ import zone.vao.nexoAddon.events.player.PlayerMovementListener;
 import zone.vao.nexoAddon.events.player.TotemSound;
 import zone.vao.nexoAddon.items.Components;
 import zone.vao.nexoAddon.items.Mechanics;
+import zone.vao.nexoAddon.mobdrops.MobDropListener;
+import zone.vao.nexoAddon.mobdrops.MobDropManager;
+import zone.vao.nexoAddon.mobdrops.MythicMobDropListener;
 import zone.vao.nexoAddon.items.mechanics.CustomCrafting;
 import zone.vao.nexoAddon.populators.CustomChunkGenerator;
 import zone.vao.nexoAddon.populators.PopulatorManager;
@@ -75,6 +78,7 @@ public final class NexoAddon extends JavaPlugin {
   private boolean packeteventsLoaded = false;
   private boolean mythicMobsLoaded = false;
   private ParticleEffectManager particleEffectManager;
+  private MobDropManager mobDropManager;
   private final Map<Location, ScheduledTask> particleTasks = new ConcurrentHashMap<>();
   private SpreadScheduler spreadScheduler;
   @Setter
@@ -113,6 +117,8 @@ public final class NexoAddon extends JavaPlugin {
       mythicMobsLoaded = true;
     }
 
+    mobDropManager = new MobDropManager(this);
+    mobDropManager.saveDefaults();
     registerEvents();
     particleEffectManager = new ParticleEffectManager();
     particleEffectManager.startAuraEffectTask();
@@ -168,6 +174,7 @@ public final class NexoAddon extends JavaPlugin {
     bossBars.values().forEach(BossBarUtil::removeBar);
     RecipeManager.clearRegisteredRecipes();
     RecipesUtil.loadRecipes();
+    mobDropManager.load();
     SkullUtil.applyTextures();
     particleEffectManager.stopAuraEffectTask();
     Bukkit.getGlobalRegionScheduler().runDelayed(this, task -> {
@@ -235,6 +242,8 @@ public final class NexoAddon extends JavaPlugin {
     registerEvent(new WorldLoadListener());
     registerEvent(new NexoPackUploadListener());
     registerEvent(new TotemSound());
+    registerEvent(new MobDropListener());
+    if (mythicMobsLoaded) registerEvent(new MythicMobDropListener());
 
     Mechanics.registerListeners(this);
     Components.registerListeners(this);

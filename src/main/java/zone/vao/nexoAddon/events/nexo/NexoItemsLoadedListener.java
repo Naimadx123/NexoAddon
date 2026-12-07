@@ -20,6 +20,8 @@ public class NexoItemsLoadedListener implements Listener {
 
     SkullUtil.applyTextures();
 
+    NexoAddon.getInstance().getMobDropManager().load();
+
     NexoAddon.getInstance().getParticleEffectManager().stopAuraEffectTask();
     Bukkit.getGlobalRegionScheduler().runDelayed(NexoAddon.getInstance(), task -> {
       NexoAddon.getInstance().getParticleEffectManager().startAuraEffectTask();
