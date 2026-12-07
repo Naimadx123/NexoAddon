@@ -45,6 +45,12 @@ Designed as a feature-rich addon for servers using Nexo, NexoAddon enhances your
 🗿 **Totem Animation**
 * Play custom totem animation
 
+💀 **Custom Mob Drops**
+* Add Nexo items or vanilla items as drops to vanilla mobs, MythicMobs or tagged mobs.
+* Keep the default drops and add your own on top, or replace them completely.
+* Chances, amount ranges, Looting bonus, experience, world and spawner filters.
+* Configure everything in one file or sort it into several files inside the `mob_drops/` folder.
+
 🌱 **World Populators**
 * Modify terrain generation with ores, decorations, or block overrides.
 

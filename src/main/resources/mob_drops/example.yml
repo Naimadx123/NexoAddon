@@ -1,0 +1,77 @@
+# Custom mob drops
+#
+# Every *.yml file in plugins/NexoAddon/mob_drops/ (subfolders included) is loaded.
+# Put all rules into one file, or sort them into several files (per mob group, per world, per boss...).
+# Every top-level key is one rule.
+# Reload with /nexoaddon reload (rules are also reloaded whenever Nexo reloads its items).
+# Turn the whole feature off with `mob_drops.enabled: false` in config.yml.
+#
+# Matching
+#   entities:      vanilla entity types (ZOMBIE, minecraft:skeleton, ...). These never match MythicMobs.
+#   mythic_mobs:   MythicMobs internal names (needs MythicMobs).
+#   tags:          scoreboard tags the mob must have (any of them), e.g. mobs summoned with {Tags:["boss"]}.
+#                  Alone it matches every mob with that tag, together with entities/mythic_mobs it narrows them.
+#   worlds:        worlds the rule works in. Empty = all worlds.
+#   require_player_kill:  only drop when a player killed the mob.
+#   exclude_spawner_mobs: ignore mobs that came from a spawner.
+#
+# Default drops
+#   override_default_drops: false -> normal drops stay, the custom drops are added on top.
+#                           true  -> normal drops (and the MythicMobs drop table) are removed, only the custom drops drop.
+#   override_default_experience: false -> experience is added to the normal experience.
+#                                true  -> normal experience is replaced by `experience`.
+#   experience: "5-10" or 5. Optional.
+#
+# Drops
+#   item:   Nexo item id (nexo:ruby or ruby) or vanilla material (minecraft:diamond or DIAMOND).
+#           A bare id is looked up in Nexo first, then as a vanilla material.
+#   amount: 3 or "1-3"
+#   chance: 0.0 - 1.0
+#   looting_bonus: chance added per Looting level of the killer's weapon. Optional.
+
+zombie_example:
+  enabled: false
+  entities: [ ZOMBIE, HUSK, DROWNED ]
+  worlds: [ ]
+  require_player_kill: true
+  exclude_spawner_mobs: false
+  override_default_drops: false
+  drops:
+    - item: nexo:ruby
+      amount: 1
+      chance: 0.05
+      looting_bonus: 0.01
+    - item: minecraft:emerald
+      amount: 1-2
+      chance: 0.25
+
+skeleton_only_custom_example:
+  enabled: false
+  entities: [ SKELETON ]
+  override_default_drops: true
+  override_default_experience: true
+  experience: 10-15
+  drops:
+    - item: nexo:cursed_bone
+      amount: 1-3
+      chance: 1.0
+
+mythic_boss_example:
+  enabled: false
+  mythic_mobs: [ SkeletonKing ]
+  override_default_drops: true
+  drops:
+    - item: nexo:kings_crown
+      amount: 1
+      chance: 1.0
+
+tagged_boss_example:
+  enabled: false
+  entities: [ WITHER_SKELETON ]
+  tags: [ boss ]
+  override_default_drops: false
+  experience: 50
+  drops:
+    - item: nexo:boss_essence
+      amount: 2-4
+      chance: 0.5

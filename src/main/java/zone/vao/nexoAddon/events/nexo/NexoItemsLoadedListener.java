@@ -22,6 +22,8 @@ public class NexoItemsLoadedListener implements Listener {
 
     SkullUtil.applyTextures();
 
+    NexoAddon.getInstance().getMobDropManager().load();
+
     NexoAddon.getInstance().getParticleEffectManager().stopAuraEffectTask();
     NexoAddon.instance.foliaLib.getScheduler().runLater(() -> {
       NexoAddon.getInstance().getParticleEffectManager().startAuraEffectTask();

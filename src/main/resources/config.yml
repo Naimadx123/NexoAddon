@@ -27,6 +27,10 @@ liquid:
                                             # paints neighbouring cells too and will recolour a liquid
                                             # placed next to this one. Leave place.radius at 0.
 
+mob_drops:
+  enabled: true                             # Custom mob drops from plugins/NexoAddon/mob_drops/*.yml
+                                            # false = no rule is loaded, every mob drops like vanilla/MythicMobs again
+
 custom_biomes:
   enabled: true                             # Generate + register biomes from custom_biomes/*.yml. Read at STARTUP.
                                             # Emergency off-switch needing no file edit: -Dnexoaddon.biomes=off
