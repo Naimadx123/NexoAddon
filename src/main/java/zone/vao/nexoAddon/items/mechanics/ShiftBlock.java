@@ -32,17 +32,22 @@ import zone.vao.nexoAddon.items.Mechanics;
 import zone.vao.nexoAddon.utils.BlockUtil;
 
 import java.util.*;
+import java.util.function.Function;
 
 import static zone.vao.nexoAddon.utils.BlockUtil.startShiftBlock;
 
 public record ShiftBlock(String replaceTo, int time, List<Material> materials, List<String> nexoIds, Boolean onInteract, Boolean onBreak, Boolean onPlace) {
 
   public boolean isAllowedItem(ItemStack itemStack) {
+    return isAllowedItem(itemStack, NexoItems::idFromItem);
+  }
+
+  boolean isAllowedItem(ItemStack itemStack, Function<ItemStack, String> nexoId) {
     if (materials.isEmpty() && nexoIds.isEmpty()) return true;
     if (itemStack == null) return false;
     if (materials.contains(itemStack.getType())) return true;
     if (nexoIds.isEmpty()) return false;
-    String itemId = NexoItems.idFromItem(itemStack);
+    String itemId = nexoId.apply(itemStack);
     return itemId != null && nexoIds.contains(itemId);
   }
 

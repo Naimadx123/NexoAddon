@@ -22,6 +22,7 @@ import zone.vao.nexoAddon.NexoAddon;
 import zone.vao.nexoAddon.items.Mechanics;
 
 import java.util.*;
+import java.util.function.Function;
 
 import static zone.vao.nexoAddon.utils.BlockUtil.startShiftBlock;
 
@@ -32,6 +33,10 @@ public record Unstackable(String next, String give, List<Material> materials, Li
   }
 
   public boolean takeItem(Player player) {
+    return takeItem(player, NexoItems::idFromItem);
+  }
+
+  boolean takeItem(Player player, Function<ItemStack, String> nexoId) {
     if(take == null || take.isBlank()) return true;
 
     ItemStack item = player.getInventory().getItemInMainHand();
@@ -40,7 +45,7 @@ public record Unstackable(String next, String give, List<Material> materials, Li
     Material material = Material.matchMaterial(take);
     if(material != null) {
       if(item.getType() != material) return false;
-    } else if(!take.equals(NexoItems.idFromItem(item))) return false;
+    } else if(!take.equals(nexoId.apply(item))) return false;
 
     int amount = item.getAmount() - 1;
     if(amount == 0) player.getInventory().setItemInMainHand(null);

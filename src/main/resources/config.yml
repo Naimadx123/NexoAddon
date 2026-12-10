@@ -11,6 +11,10 @@ count_shears_as_silktouch: [ ]              # List of STRINGBLOCKs and CHORUSBLO
 aura_mechanic_delay: 5                      # Delay of refreshing particles in ticks
 check_break_for_next_tick: false
 
+fixes:
+  noteblock-flicker:
+    enabled: false
+
 populators:
   enabled: true
 

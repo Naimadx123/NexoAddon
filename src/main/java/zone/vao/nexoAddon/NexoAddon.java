@@ -10,6 +10,7 @@ import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
 import lombok.Getter;
 import lombok.Setter;
 import org.bukkit.*;
+import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.event.Listener;
 import org.bukkit.generator.ChunkGenerator;
@@ -34,12 +35,13 @@ import zone.vao.nexoAddon.events.nexo.furnitures.NexoFurnitureBreakListener;
 import zone.vao.nexoAddon.events.nexo.furnitures.NexoFurnitureInteractListener;
 import zone.vao.nexoAddon.events.player.PlayerMovementListener;
 import zone.vao.nexoAddon.events.player.TotemSound;
+import zone.vao.nexoAddon.fixes.NoteBlockFlickerFix;
 import zone.vao.nexoAddon.items.Components;
 import zone.vao.nexoAddon.items.Mechanics;
+import zone.vao.nexoAddon.items.mechanics.CustomCrafting;
 import zone.vao.nexoAddon.mobdrops.MobDropListener;
 import zone.vao.nexoAddon.mobdrops.MobDropManager;
 import zone.vao.nexoAddon.mobdrops.MythicMobDropListener;
-import zone.vao.nexoAddon.items.mechanics.CustomCrafting;
 import zone.vao.nexoAddon.populators.CustomChunkGenerator;
 import zone.vao.nexoAddon.populators.PopulatorManager;
 import zone.vao.nexoAddon.utils.*;
@@ -53,6 +55,8 @@ import zone.vao.thirdparties.updatechecker.UpdateCheckSource;
 import zone.vao.thirdparties.updatechecker.UpdateChecker;
 
 import java.io.File;
+import java.io.IOException;
+import java.io.Reader;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -79,6 +83,7 @@ public final class NexoAddon extends JavaPlugin {
   private boolean mythicMobsLoaded = false;
   private ParticleEffectManager particleEffectManager;
   private MobDropManager mobDropManager;
+  private NoteBlockFlickerFix noteBlockFlickerFix;
   private final Map<Location, ScheduledTask> particleTasks = new ConcurrentHashMap<>();
   private SpreadScheduler spreadScheduler;
   @Setter
@@ -106,8 +111,7 @@ public final class NexoAddon extends JavaPlugin {
   @Override
   public void onEnable() {
     boundaryGuard.init(this);
-    saveDefaultConfig();
-    globalConfig = getConfig();
+    loadMainConfig();
     isDebug = globalConfig.getBoolean("debug", false);
     spreadScheduler = new SpreadScheduler(globalConfig.getInt("spread.max_per_tick", 40));
     initializeCommandManager();
@@ -120,6 +124,7 @@ public final class NexoAddon extends JavaPlugin {
     mobDropManager = new MobDropManager(this);
     mobDropManager.saveDefaults();
     registerEvents();
+    configureNoteBlockFlickerFix();
     particleEffectManager = new ParticleEffectManager();
     particleEffectManager.startAuraEffectTask();
     initializeMetrics();
@@ -131,6 +136,7 @@ public final class NexoAddon extends JavaPlugin {
 
   @Override
   public void onDisable() {
+    if (noteBlockFlickerFix != null) noteBlockFlickerFix.close();
     boundaryGuard.close();
     bossBars.values().forEach(BossBarUtil::removeBar);
     clearPopulators();
@@ -162,8 +168,8 @@ public final class NexoAddon extends JavaPlugin {
   }
 
   public void reload() {
-    reloadConfig();
-    globalConfig = getConfig();
+    loadMainConfig();
+    configureNoteBlockFlickerFix();
     isDebug = globalConfig.getBoolean("debug", false);
     Bukkit.getGlobalRegionScheduler().run(this, init -> {
       initializePopulators();
@@ -197,6 +203,47 @@ public final class NexoAddon extends JavaPlugin {
       }
     }, 10L);
     BossBarUtil.setupConfig();
+  }
+
+  private synchronized void loadMainConfig() {
+    File file = new File(getDataFolder(), "config.yml");
+    if (!file.exists()) {
+      saveDefaultConfig();
+    } else {
+      try (Reader defaults = getTextResource("config.yml")) {
+        if (defaults == null) throw new IOException("Missing config.yml in the plugin JAR");
+        int added = ConfigUpdater.addMissingDefaults(file.toPath(), defaults);
+        if (added > 0) getLogger().info("Added " + added + " new default value(s) to config.yml.");
+      } catch (IOException | InvalidConfigurationException e) {
+        getLogger().warning("Failed to update config.yml with new defaults: " + e.getMessage());
+      }
+    }
+    reloadConfig();
+    globalConfig = getConfig();
+  }
+
+  private void configureNoteBlockFlickerFix() {
+    if (noteBlockFlickerFix != null) {
+      noteBlockFlickerFix.close();
+      noteBlockFlickerFix = null;
+    }
+    if (!globalConfig.getBoolean("fixes.noteblock-flicker.enabled", false)) return;
+    if (VersionUtil.isVersionLessThan("1.21.4")
+        || !VersionUtil.nexoVersionInRange("1.30", "1.30.2")
+        || !VersionUtil.pluginVersionMatches("packetevents", "2.14.0")) {
+      getLogger().warning("Note block flicker fix disabled. Requires Minecraft 1.21.4+, Nexo 1.30 through 1.30.2 and PacketEvents 2.14.0.");
+      return;
+    }
+    try {
+      if (com.nexomc.nexo.utils.VersionUtil.INSTANCE.isFoliaServer()) {
+        getLogger().warning("Note block flicker fix disabled. Its mining scheduler does not support Folia.");
+        return;
+      }
+      noteBlockFlickerFix = new NoteBlockFlickerFix(this);
+      getLogger().info("Note block flicker fix enabled for supported Survival clients (Minecraft 1.21.4+).");
+    } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
+      getLogger().warning("Note block flicker fix disabled. Incompatible mining or packet API: " + e);
+    }
   }
 
   private void initializeCommandManager() {

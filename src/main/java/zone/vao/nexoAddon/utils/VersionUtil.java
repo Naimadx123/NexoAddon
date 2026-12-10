@@ -12,21 +12,32 @@ public class VersionUtil {
 
   public static boolean isVersionLessThan(String targetVersion) {
     String version = Bukkit.getBukkitVersion();
-    return checkVersion(targetVersion, version);
+    return compareVersions(version, targetVersion) < 0;
   }
 
   public static boolean nexoVersionLessThan(String targetVersion) {
-    Plugin nexo = Bukkit.getPluginManager().getPlugin("Nexo");
-
-    if (nexo == null || nexo.getDescription() == null) {
-      return false;
-    }
-
-    String version = nexo.getDescription().getVersion();
-    return checkVersion(targetVersion, version);
+    String version = pluginVersion("Nexo");
+    return version != null && compareVersions(version, targetVersion) < 0;
   }
 
-  private static boolean checkVersion(String targetVersion, String version) {
+  public static boolean nexoVersionInRange(String minimum, String maximum) {
+    String version = pluginVersion("Nexo");
+    return version != null && version.matches("[0-9]+(?:\\.[0-9]+)*")
+        && compareVersions(version, minimum) >= 0 && compareVersions(version, maximum) <= 0;
+  }
+
+  public static boolean pluginVersionMatches(String pluginName, String release) {
+    String version = pluginVersion(pluginName);
+    return release.equals(version) || (version != null
+        && (version.startsWith(release + "-") || version.startsWith(release + "+")));
+  }
+
+  private static String pluginVersion(String pluginName) {
+    Plugin plugin = Bukkit.getPluginManager().getPlugin(pluginName);
+    return plugin != null && plugin.isEnabled() ? plugin.getPluginMeta().getVersion() : null;
+  }
+
+  private static int compareVersions(String version, String targetVersion) {
     List<Integer> currentVersionNumbers = extractVersionNumbers(version);
     List<Integer> targetVersionNumbers = extractVersionNumbers(targetVersion);
 
@@ -36,14 +47,10 @@ public class VersionUtil {
       int current = i < currentVersionNumbers.size() ? currentVersionNumbers.get(i) : 0;
       int target = i < targetVersionNumbers.size() ? targetVersionNumbers.get(i) : 0;
 
-      if (current < target) {
-        return true;
-      } else if (current > target) {
-        return false;
-      }
+      if (current != target) return Integer.compare(current, target);
     }
 
-    return false;
+    return 0;
   }
 
   private static List<Integer> extractVersionNumbers(String version) {
