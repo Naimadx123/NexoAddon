@@ -101,24 +101,72 @@ public class PopulatorsConfigUtil {
     File root = new File(populatorsDir, "biome_populator.yml");
     if (root.exists()) configs.add(YamlConfiguration.loadConfiguration(root));
     configs.addAll(loadDirectory(biomesDir, null));
-    List<BiomePopulator> result = new ArrayList<>();
+    Map<String, List<ConfigurationSection>> groups = new LinkedHashMap<>();
     for (FileConfiguration config : configs) {
       for (String id : config.getKeys(false)) {
         ConfigurationSection section = config.getConfigurationSection(id);
         if (section == null || !section.getBoolean("enabled", true)) continue;
-        try {
-          Biome biome = biome(section.getString("biome", ""));
-          int minY = integer(section, "minY", Integer.MIN_VALUE);
-          int maxY = integer(section, "maxY", Integer.MAX_VALUE);
-          if (minY > maxY) throw new IllegalArgumentException("minY must not exceed maxY");
-          result.add(new BiomePopulator(id, biome, worlds(section), biomes(section), minY, maxY, probability(section, "chance", 1.0)));
-        } catch (IllegalArgumentException exception) {
-          logError("Invalid biome populator `" + id + "`: " + exception.getMessage() + ". Skipping.");
-        }
+        String group = section.getString("generation.group", "").trim();
+        String key = group.isEmpty() ? "rule:" + groups.size() : "group:" + group;
+        groups.computeIfAbsent(key, ignored -> new ArrayList<>()).add(section);
+      }
+    }
+
+    List<BiomePopulator> result = new ArrayList<>();
+    for (List<ConfigurationSection> sections : groups.values()) {
+      try {
+        result.add(biomePopulator(sections));
+      } catch (IllegalArgumentException exception) {
+        List<String> ids = sections.stream().map(ConfigurationSection::getName).toList();
+        logError("Invalid biome populator `" + String.join(", ", ids) + "`: " + exception.getMessage() + ". Skipping.");
       }
     }
     return List.copyOf(result);
   }
+
+  private BiomePopulator biomePopulator(List<ConfigurationSection> sections) {
+    ConfigurationSection first = sections.getFirst();
+    BiomeGeneration generation = biomeGeneration(first);
+    if (!generation.noise()) return biomeRule(first);
+    List<BiomePopulator> rules = new ArrayList<>();
+    rules.add(biomeRule(first));
+    for (int i = 1; i < sections.size(); i++) {
+      ConfigurationSection section = sections.get(i);
+      if (!generation.equals(biomeGeneration(section))) {
+        throw new IllegalArgumentException("Grouped rules must share generation.scale and generation.seed");
+      }
+      rules.add(biomeRule(section));
+    }
+    return BiomePopulator.noise(rules, generation.scale(), generation.seed());
+  }
+
+  private BiomePopulator biomeRule(ConfigurationSection section) {
+    Biome target = biome(section.getString("biome", ""));
+    int minY = integer(section, "minY", Integer.MIN_VALUE);
+    int maxY = integer(section, "maxY", Integer.MAX_VALUE);
+    if (minY > maxY) throw new IllegalArgumentException("minY must not exceed maxY");
+    return new BiomePopulator(section.getName(), target, worlds(section), biomes(section), minY, maxY,
+        probability(section, "chance", 1.0));
+  }
+
+  private BiomeGeneration biomeGeneration(ConfigurationSection section) {
+    if (section.contains("generation") && !section.isConfigurationSection("generation")) {
+      throw new IllegalArgumentException("generation must be a section");
+    }
+    String mode = section.getString("generation.mode", "RANDOM").trim();
+    String group = section.getString("generation.group", "").trim();
+    if (mode.equalsIgnoreCase("RANDOM")) {
+      if (!group.isEmpty()) throw new IllegalArgumentException("generation.group requires NOISE mode");
+      return new BiomeGeneration(false, 0, 0);
+    }
+    if (!mode.equalsIgnoreCase("NOISE")) throw new IllegalArgumentException("generation.mode must be RANDOM or NOISE");
+    int scale = integer(section, "generation.scale", 256);
+    String name = group.isEmpty() ? section.getName() : group;
+    long seed = Long.parseLong(String.valueOf(section.get("generation.seed", name.hashCode())));
+    return new BiomeGeneration(true, scale, seed);
+  }
+
+  private record BiomeGeneration(boolean noise, int scale, long seed) {}
 
   private PopulatorItem item(String id) {
     CustomBlockMechanic block = NexoBlocks.customBlockMechanic(id);

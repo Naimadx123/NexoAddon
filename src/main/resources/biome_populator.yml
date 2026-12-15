@@ -6,3 +6,29 @@ customx:
   maxY: 319
   biomes: [ minecraft:plains ]
   chance: 1.0
+  generation:
+    mode: RANDOM
+
+red_forest:
+  enabled: false
+  biome: nexoaddon:red_forest
+  worlds: [ world ]
+  biomes: [ minecraft:forest ]
+  chance: 0.3
+  generation:
+    mode: NOISE
+    group: forests
+    scale: 256
+    seed: 12345
+
+blue_forest:
+  enabled: false
+  biome: nexoaddon:blue_forest
+  worlds: [ world ]
+  biomes: [ minecraft:forest ]
+  chance: 0.3
+  generation:
+    mode: NOISE
+    group: forests
+    scale: 256
+    seed: 12345
