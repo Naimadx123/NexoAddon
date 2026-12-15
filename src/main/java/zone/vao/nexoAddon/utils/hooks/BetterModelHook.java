@@ -11,6 +11,7 @@ import kr.toxicity.model.api.bukkit.platform.BukkitAdapter;
 import kr.toxicity.model.api.event.ModelEventListener;
 import kr.toxicity.model.api.event.PluginEndReloadEvent;
 import kr.toxicity.model.api.tracker.EntityTracker;
+import kr.toxicity.model.api.tracker.TrackerModifier;
 import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.ItemDisplay;
@@ -31,6 +32,7 @@ public final class BetterModelHook implements Listener, AutoCloseable {
   private final NamespacedKey ownedModel;
   private final ModelEventListener reloadListener;
   private final Map<UUID, ItemDisplay> displays = new ConcurrentHashMap<>();
+  private final Map<UUID, AppliedTransform> transforms = new ConcurrentHashMap<>();
   private final Set<UUID> pending = ConcurrentHashMap.newKeySet();
   private volatile Map<String, String> models = Map.of();
 
@@ -74,7 +76,7 @@ public final class BetterModelHook implements Listener, AutoCloseable {
   @EventHandler
   public void onAdded(EntityAddToWorldEvent event) {
     if (!(event.getEntity() instanceof ItemDisplay display)) return;
-    if (display.getPersistentDataContainer().has(ownedModel) || configuredModel(display) != null) schedule(display);
+    if (display.getPersistentDataContainer().has(ownedModel) || configuredFurniture(display) != null) schedule(display);
   }
 
   @EventHandler
@@ -94,37 +96,56 @@ public final class BetterModelHook implements Listener, AutoCloseable {
     if (task == null) pending.remove(uuid);
   }
 
-  private String configuredModel(ItemDisplay display) {
+  private FurnitureMechanic configuredFurniture(ItemDisplay display) {
     if (models.isEmpty()) return null;
     FurnitureMechanic mechanic = NexoFurniture.furnitureMechanic(display);
-    return mechanic == null ? null : models.get(mechanic.getItemID());
+    return mechanic != null && models.containsKey(mechanic.getItemID()) ? mechanic : null;
   }
 
   private void update(ItemDisplay display) {
-    String model = configuredModel(display);
-    var data = display.getPersistentDataContainer();
-    String previous = data.get(ownedModel, PersistentDataType.STRING);
+    FurnitureMechanic mechanic = configuredFurniture(display);
+    String model = mechanic == null ? null : models.get(mechanic.getItemID());
+    String previous = display.getPersistentDataContainer().get(ownedModel, PersistentDataType.STRING);
     if (previous != null && !previous.equals(model)) detach(display);
     if (model == null) {
       displays.remove(display.getUniqueId());
     } else {
       displays.put(display.getUniqueId(), display);
-      var renderer = BetterModel.modelOrNull(model);
-      if (renderer == null) {
-        detach(display);
-      } else if (tracker(display.getUniqueId(), model) == null) {
-        var tracker = renderer.getOrCreate(BukkitAdapter.adapt(display));
-        if (!tracker.isClosed()) data.set(ownedModel, PersistentDataType.STRING, model);
-      }
+      attach(display, mechanic, model, model.equals(previous));
     }
     NexoFurniture.refreshFurnitureItem(display);
   }
+
+  private void attach(ItemDisplay display, FurnitureMechanic mechanic, String model, boolean owned) {
+    var renderer = BetterModel.modelOrNull(model);
+    if (renderer == null) {
+      detach(display);
+      return;
+    }
+
+    UUID uuid = display.getUniqueId();
+    EntityTracker current = tracker(uuid, model);
+    if (current != null && !owned) return;
+    var transform = BetterModelTransform.from(display.getTransformation(), mechanic);
+    AppliedTransform applied = transforms.get(uuid);
+    if (current != null && !current.isClosed() && applied != null && applied.tracker() == current
+        && applied.transform().equals(transform)) return;
+
+    var entity = BukkitAdapter.adapt(display);
+    EntityTracker created = transform.renderer(renderer).create(entity, TrackerModifier.DEFAULT, transform::apply);
+    if (created.isClosed()) return;
+    display.getPersistentDataContainer().set(ownedModel, PersistentDataType.STRING, model);
+    transforms.put(uuid, new AppliedTransform(created, transform));
+  }
+
+  private record AppliedTransform(EntityTracker tracker, BetterModelTransform transform) {}
 
   private static EntityTracker tracker(UUID uuid, String model) {
     return BetterModel.registry(uuid).map(registry -> registry.tracker(model)).orElse(null);
   }
 
   private void detach(ItemDisplay display) {
+    transforms.remove(display.getUniqueId());
     var data = display.getPersistentDataContainer();
     String previous = data.get(ownedModel, PersistentDataType.STRING);
     if (previous == null) return;
@@ -146,5 +167,6 @@ public final class BetterModelHook implements Listener, AutoCloseable {
       }
     }
     displays.clear();
+    transforms.clear();
   }
 }
