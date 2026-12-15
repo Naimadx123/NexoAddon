@@ -66,6 +66,20 @@ Designed as a feature-rich addon for servers using Nexo, NexoAddon enhances your
 * Easily configurable via `config.yml`.
 * Seamless compatibility with Nexo item system.
 
+### BetterModel furniture
+
+Install BetterModel and load your model and its resource pack as usual. In the Nexo item definition, set `bettermodel_id` to the registered model name.
+
+```yaml
+oak_chair:
+  material: PAPER
+  Mechanics:
+    furniture:
+      bettermodel_id: oak_chair
+```
+
+BetterModel renders the placed furniture. The inventory item and placement preview use the Nexo item model. If BetterModel or the named model is unavailable, the placed furniture also uses its Nexo appearance. An active `modelengine_id` takes precedence when both keys are present.
+
 ### CustomCrafting Sounds
 
 Each station can define sounds in its item's `Mechanics.custom_crafting` section:
@@ -108,6 +122,40 @@ populators:
 ```
 
 The generator remains available with this setting. Select it when creating or loading a world after NexoAddon is enabled. Existing chunks are unaffected; new chunks use the selected mode. NexoAddon does not attach its populator to worlds using its generator.
+
+#### Continuous biome regions
+
+Use `generation.mode: NOISE` in `populators/biome_populator.yml` or `populators/biomes/*.yml` to create large regions with natural boundaries. The default `RANDOM` mode rolls once per chunk. Register the target biomes before enabling the rules.
+
+```yaml
+red_forest:
+  biome: nexoaddon:red_forest
+  worlds: [ world ]
+  biomes: [ minecraft:forest ]
+  chance: 0.3
+  generation:
+    mode: NOISE
+    group: forests
+    scale: 256
+    seed: 12345
+
+blue_forest:
+  biome: nexoaddon:blue_forest
+  worlds: [ world ]
+  biomes: [ minecraft:forest ]
+  chance: 0.3
+  generation:
+    mode: NOISE
+    group: forests
+    scale: 256
+    seed: 12345
+```
+
+These rules share a 2D Simplex noise map. Across a large area, each replaces about 30% of eligible forest and leaves about 40% as forest. Individual forests can vary considerably. For a single replacement covering roughly half the forest, keep one rule, remove `group` and set `chance: 0.5`.
+
+* `scale` defaults to 256 blocks. Larger positive integers produce broader regions. The same horizontal position uses the same selection throughout the allowed height range.
+* `seed` combines with the world seed. It defaults to a value derived from the group name or the individual rule ID. Keep the seed, scale and rule order stable for continuous borders in newly generated chunks.
+* A group runs at its first rule's position. NexoAddon reads the main file first, then the files in `biomes/` by filename. Each rule receives a separate interval in that order. Group members must share the same worlds, source biome filters, height range, scale and seed. If these differ or the chances total more than 1.0, NexoAddon logs a warning and skips the group.
 
 ### 📥 **Downloads & Docs:**  
 Available on [Polymart/voxel.shop](<https://voxel.shop/product/6950/nexoaddon>), [Spigot](<https://www.spigotmc.org/resources/nexoaddon.121241/>), and [GitHub](<https://github.com/Naimadx123/NexoAddon>).  

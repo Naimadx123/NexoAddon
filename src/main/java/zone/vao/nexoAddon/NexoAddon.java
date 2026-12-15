@@ -36,16 +36,17 @@ import zone.vao.nexoAddon.events.player.PlayerMovementListener;
 import zone.vao.nexoAddon.events.player.TotemSound;
 import zone.vao.nexoAddon.items.Components;
 import zone.vao.nexoAddon.items.Mechanics;
+import zone.vao.nexoAddon.items.mechanics.CustomCrafting;
 import zone.vao.nexoAddon.mobdrops.MobDropListener;
 import zone.vao.nexoAddon.mobdrops.MobDropManager;
 import zone.vao.nexoAddon.mobdrops.MythicMobDropListener;
-import zone.vao.nexoAddon.items.mechanics.CustomCrafting;
 import zone.vao.nexoAddon.populators.CustomChunkGenerator;
 import zone.vao.nexoAddon.populators.PopulatorManager;
 import zone.vao.nexoAddon.utils.*;
 import zone.vao.nexoAddon.utils.handlers.BlockHardnessHandler;
 import zone.vao.nexoAddon.utils.handlers.ParticleEffectManager;
 import zone.vao.nexoAddon.utils.handlers.RecipeManager;
+import zone.vao.nexoAddon.utils.hooks.BetterModelHook;
 import zone.vao.nexoAddon.utils.hooks.PacketEventsHook;
 import zone.vao.nexoAddon.utils.metrics.MechanicsMetrics;
 import zone.vao.nexoAddon.utils.metrics.Metrics;
@@ -79,6 +80,7 @@ public final class NexoAddon extends JavaPlugin {
   private boolean mythicMobsLoaded = false;
   private ParticleEffectManager particleEffectManager;
   private MobDropManager mobDropManager;
+  private BetterModelHook betterModelHook;
   private final Map<Location, ScheduledTask> particleTasks = new ConcurrentHashMap<>();
   private SpreadScheduler spreadScheduler;
   @Setter
@@ -120,6 +122,14 @@ public final class NexoAddon extends JavaPlugin {
     mobDropManager = new MobDropManager(this);
     mobDropManager.saveDefaults();
     registerEvents();
+    if (Bukkit.getPluginManager().isPluginEnabled("BetterModel")) {
+      try {
+        betterModelHook = new BetterModelHook(this);
+        registerEvent(betterModelHook);
+      } catch (LinkageError error) {
+        getLogger().warning("BetterModel furniture integration requires compatible Nexo and BetterModel APIs: " + error);
+      }
+    }
     particleEffectManager = new ParticleEffectManager();
     particleEffectManager.startAuraEffectTask();
     initializeMetrics();
@@ -131,6 +141,7 @@ public final class NexoAddon extends JavaPlugin {
 
   @Override
   public void onDisable() {
+    if (betterModelHook != null) betterModelHook.close();
     boundaryGuard.close();
     bossBars.values().forEach(BossBarUtil::removeBar);
     clearPopulators();

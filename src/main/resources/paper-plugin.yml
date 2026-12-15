@@ -16,6 +16,10 @@ dependencies:
       load: BEFORE
       required: true
       join-classpath: true
+    BetterModel:
+      load: BEFORE
+      required: false
+      join-classpath: true
     packetevents:
       load: BEFORE
       required: false
