@@ -1,0 +1,33 @@
+custom_oak_tree:
+  enabled: false
+  schematics:
+    - file: oak_small.schem
+      weight: 60
+    - file: oak_medium.schem
+      weight: 30
+    - file: oak_large.schem
+      weight: 10
+  worlds: [world]
+  biomes: [minecraft:forest]
+  iterations: 5
+  chance: 0.4
+  minY: 60
+  maxY: 150
+  place_on: [GRASS_BLOCK, DIRT, PODZOL]
+  random_rotation: true
+  replace_blocks: false
+  min_distance: 4
+  y_offset: -1
+
+abandoned_house:
+  enabled: false
+  schematic: abandoned_house.schem
+  worlds: [world]
+  biomes: []
+  iterations: 1
+  chance: 0.01
+  place_on: [GRASS_BLOCK]
+  random_rotation: true
+  replace_blocks: false
+  min_distance: 16
+  y_offset: 0

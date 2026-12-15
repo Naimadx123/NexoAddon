@@ -11,6 +11,8 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 import zone.vao.nexoAddon.populators.*;
+import zone.vao.nexoAddon.populators.structures.SchematicLoader;
+import zone.vao.nexoAddon.populators.structures.StructurePopulator;
 
 import java.io.File;
 import java.io.IOException;
@@ -24,6 +26,8 @@ public class PopulatorsConfigUtil {
   private final File populatorsDir;
   private final File blocksDir;
   private final File biomesDir;
+  private final File structuresDir;
+  private final File schematicsDir;
   private final ClassLoader pluginClassLoader;
   private final Logger logger;
 
@@ -31,6 +35,8 @@ public class PopulatorsConfigUtil {
     populatorsDir = new File(pluginDirectory, "populators");
     blocksDir = new File(populatorsDir, "blocks");
     biomesDir = new File(populatorsDir, "biomes");
+    structuresDir = new File(populatorsDir, "structures");
+    schematicsDir = new File(pluginDirectory, "schematics");
     this.pluginClassLoader = pluginClassLoader;
     this.logger = logger;
     createPopulatorFiles();
@@ -40,8 +46,11 @@ public class PopulatorsConfigUtil {
     try {
       Files.createDirectories(blocksDir.toPath());
       Files.createDirectories(biomesDir.toPath());
+      Files.createDirectories(structuresDir.toPath());
+      Files.createDirectories(schematicsDir.toPath());
       copyResourceIfAbsent("block_populator.yml");
       copyResourceIfAbsent("biome_populator.yml");
+      copyResourceIfAbsent("structure_populator.yml");
     } catch (IOException exception) {
       logError("Failed to create populator files: " + exception.getMessage());
     }
@@ -56,13 +65,14 @@ public class PopulatorsConfigUtil {
   }
 
   public List<FileConfiguration> loadPopulatorConfigs() {
-    List<FileConfiguration> configs = new ArrayList<>(loadDirectory(populatorsDir, "biome_populator.yml"));
-    configs.addAll(loadDirectory(blocksDir, null));
+    List<FileConfiguration> configs = new ArrayList<>(loadDirectory(populatorsDir, "biome_populator.yml", "structure_populator.yml"));
+    configs.addAll(loadDirectory(blocksDir));
     return configs;
   }
 
-  private List<FileConfiguration> loadDirectory(File directory, String excluded) {
-    File[] files = directory.listFiles(file -> file.isFile() && file.getName().endsWith(".yml") && !file.getName().equals(excluded));
+  private List<FileConfiguration> loadDirectory(File directory, String... excluded) {
+    Set<String> skip = Set.of(excluded);
+    File[] files = directory.listFiles(file -> file.isFile() && file.getName().endsWith(".yml") && !skip.contains(file.getName()));
     if (files == null) return List.of();
     Arrays.sort(files, Comparator.comparing(File::getName));
     return Arrays.stream(files).map(file -> (FileConfiguration) YamlConfiguration.loadConfiguration(file)).toList();
@@ -96,11 +106,50 @@ public class PopulatorsConfigUtil {
     return List.copyOf(result);
   }
 
-  public List<BiomePopulator> loadBiomePopulatorsFromConfig() {
+  private List<FileConfiguration> configs(String name, File directory) {
     List<FileConfiguration> configs = new ArrayList<>();
-    File root = new File(populatorsDir, "biome_populator.yml");
+    File root = new File(populatorsDir, name);
     if (root.exists()) configs.add(YamlConfiguration.loadConfiguration(root));
-    configs.addAll(loadDirectory(biomesDir, null));
+    configs.addAll(loadDirectory(directory));
+    return configs;
+  }
+
+  public List<StructurePopulator> loadStructurePopulators() {
+    List<StructurePopulator> result = new ArrayList<>();
+    var loader = new SchematicLoader(schematicsDir.toPath());
+    for (FileConfiguration config : configs("structure_populator.yml", structuresDir)) {
+      for (String id : config.getKeys(false)) {
+        ConfigurationSection section = config.getConfigurationSection(id);
+        if (section == null || !section.getBoolean("enabled", true)) continue;
+        try {
+          result.add(structureRule(section, loader));
+        } catch (IOException | RuntimeException | LinkageError exception) {
+          logError("Invalid structure populator `" + id + "`: " + exception + ". Skipping.");
+        }
+      }
+    }
+    return List.copyOf(result);
+  }
+
+  private StructurePopulator structureRule(ConfigurationSection section, SchematicLoader loader) throws IOException {
+    int minY = integer(section, "minY", Integer.MIN_VALUE);
+    int maxY = integer(section, "maxY", Integer.MAX_VALUE);
+    if (minY > maxY) throw new IllegalArgumentException("minY must not exceed maxY");
+    int distance = integer(section, "min_distance", 0);
+    if (distance < 0 || distance > 60000000) throw new IllegalArgumentException("Invalid min_distance");
+    List<Material> ground = materials(section, "place_on");
+    if (ground.isEmpty()) throw new IllegalArgumentException("Specify place_on");
+    List<String> worlds = worlds(section);
+    BiomeFilter biomes = biomes(section);
+    PopulatorRange iterations = PopulatorRange.parse(section.get("iterations", 1), false);
+    double chance = probability(section, "chance", 1);
+    int offset = integer(section, "y_offset", 0);
+    return new StructurePopulator(loader.load(section), worlds, biomes, iterations, chance, minY, maxY,
+        ground, section.getBoolean("replace_blocks", false), distance, offset);
+  }
+
+  public List<BiomePopulator> loadBiomePopulatorsFromConfig() {
+    List<FileConfiguration> configs = configs("biome_populator.yml", biomesDir);
     Map<String, List<ConfigurationSection>> groups = new LinkedHashMap<>();
     for (FileConfiguration config : configs) {
       for (String id : config.getKeys(false)) {
