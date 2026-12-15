@@ -10,6 +10,8 @@ The VeinMiner mechanic allows players to break multiple whitelisted blocks effic
 
 `distance` is the maximum distance in blocks from the first broken block. Connected neighbours, including diagonals, are searched within that distance. `limit` includes the first block, so `limit: 5` can break up to four additional blocks.
 
+If another plugin cancels breaks late, see [Block break timing](../settings/block-break-timing.md).
+
 ### Simple
 
 ```yaml

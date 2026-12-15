@@ -1,22 +1,25 @@
 ---
-description: Temporarily change the CustomBlock or Furniture to another one!
+description: Switch a custom block or furniture to another stage.
 ---
 
 # ShiftBlock
 
-Change CustomBlock or Furniture to another one for specified time and add new Mechanic to your server!
+Set `replace_to` to the Nexo ID of another custom block or, for furniture, another furniture item. Set `time` in seconds. A positive duration restores the original stage after the timer expires. Use `time: 0` for a permanent change.
 
 ### Change CustomBlock
 
-<pre class="language-yaml"><code class="lang-yaml"># Example
-
+```yaml
 Mechanics:
-<strong>  shiftblock:
-</strong>    time: 5                      # Time in seconds
-    replace_to: test_block2      # Id of CustomBlock
-</code></pre>
+  shiftblock:
+    time: 5
+    replace_to: test_block2
+```
+
+A position can have one active shift at a time. Breaking the shifted block or furniture cancels its pending restoration, so placing something else there will not bring the old stage back.
 
 ### Change CustomBlock if clicked with specified items
+
+`items` accepts Nexo IDs and vanilla materials. A match with either is sufficient. For a keycard check, list only the Nexo keycard ID. Adding `PAPER` would also accept ordinary paper and other paper-based items.
 
 ```yaml
 # Example
@@ -28,11 +31,12 @@ Mechanics:
     time: 60                     # Time in seconds
     replace_to: test_block2      # Id of CustomBlock
     items:                       # Allow to use this Mechanic only using those items
-    - forest_axe                 # Nexo Item
-    - PAPER                      # Vanilla Material
+    - bunker_keycard
 ```
 
 ### Shift triggers
+
+By default, interaction triggers the change. Enable `on_break` to swap the stage when the player tries to break it, or `on_place` to swap it after placement.
 
 ```yaml
 # Example
@@ -42,7 +46,7 @@ Mechanics:
     type: NOTEBLOCK
   shiftblock:
     time: 5                      # Time in seconds
-    replace_to: test_block2      # Id of CustomBlock      
+    replace_to: test_block2      # Id of CustomBlock
 
     on_interact: true            # true is default
     on_break: false              # false is default

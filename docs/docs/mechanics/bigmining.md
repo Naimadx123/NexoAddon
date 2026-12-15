@@ -12,6 +12,8 @@ The BigMining mechanic allows players to break multiple blocks around a target b
 `radius` and `depth` options are required!
 {% endhint %}
 
+If another plugin cancels breaks late, see [Block break timing](../settings/block-break-timing.md).
+
 ### Simple
 
 ```yaml

@@ -25,6 +25,24 @@ toxic_water:
 
 That is the whole minimum. Everything else is inherited from a neutral base biome.
 
+### Forest biomes
+
+To create two forest variants, save this example in `plugins/NexoAddon/custom_biomes/forests.yml`. Both inherit the forest biome and override its foliage colour.
+
+```yaml
+red_forest:
+  enabled: true
+  inherit: minecraft:forest
+  foliage_color: "#b53c32"
+
+blue_forest:
+  enabled: true
+  inherit: minecraft:forest
+  foliage_color: "#406ac9"
+```
+
+Restart the server and check `/nexoaddon biomes`. With the default namespace, the new IDs are `nexoaddon:red_forest` and `nexoaddon:blue_forest`. Registration makes them available to the server. To place them in new chunks, use [continuous regions](../populators/biome-populators.md#continuous-regions) or include them in your datapack's biome source.
+
 ### A fuller example
 
 ```yaml

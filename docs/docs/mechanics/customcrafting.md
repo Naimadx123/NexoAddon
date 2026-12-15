@@ -39,6 +39,42 @@ The `title` supports MiniMessage formatting. `rows` is clamped to `1`–`6`; an 
 Slots are counted from `0`, left to right and top to bottom, so a menu with `rows: 3` has the slots `0` to `26`.
 {% endhint %}
 
+### Opening a station with a command
+
+```text
+/nexoaddon customcrafting <station_id> <player>
+```
+
+For example, `/nexoaddon customcrafting ruby_station PlayerName` opens the Ruby Station menu for that online player. Use the `station_id` from `Mechanics.custom_crafting`, rather than the Nexo item ID. The station must be enabled on at least one configured item; no placed block or furniture is required.
+
+The command can be run in-game or from the console. Tab completion lists configured stations and online players.
+
+{% hint style="info" %}
+The command sender needs `nexoaddon.customcrafting`, which defaults to operators. The target player does not need this permission. It controls use of the command; right-clicking a crafting block or furniture does not require it.
+{% endhint %}
+
+### Station sounds
+
+Add any of these sections under `Mechanics.custom_crafting` on the station item. The same sounds play when the station opens through the command.
+
+```yaml
+Mechanics:
+  custom_crafting:
+    station_id: ruby_station
+    open_sound:
+      sound: minecraft:block.chest.open
+      volume: 0.8
+      pitch: 1.2
+    close_sound:
+      sound: minecraft:block.chest.close
+    craft_sound:
+      sound: minecraft:block.anvil.use
+      volume: 0.5
+      pitch: 1
+```
+
+`open_sound` plays when the menu opens successfully, `close_sound` when it closes and `craft_sound` when the player completes a craft. Use a vanilla sound ID or one from the player's resource pack. Both `volume` and `pitch` default to `1`. Omit a section or leave its `sound` empty to silence that action.
+
 ### Adding recipes
 
 Recipes live in `Nexo/recipes/custom_crafting`. Every folder there is a station and every `.yml` file inside it is one recipe.

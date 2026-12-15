@@ -1,5 +1,5 @@
 ---
-description: Populate your worlds with CustomBlocks or Furnitures!
+description: Generate Nexo blocks, furniture and vanilla blocks in new chunks.
 ---
 
 # Block Populators
@@ -9,7 +9,7 @@ Configurations live in `plugins/NexoAddon/populators/block_populator.yml`, or in
 Use [Biome Populators](biome-populators.md) to change a chunk's biome. They run before block populators, so block rules can match the newly assigned biome.
 
 {% hint style="info" %}
-Supports **Furnitures**, **Noteblocks**, **Stringblocks, Chorusblocks** and **Vanilla Materials**
+Choose between [automatic population and the NexoAddon generator](world-generation.md). Use a Nexo ID for custom blocks and furniture, or a vanilla material such as `END_STONE`. The placement lists use vanilla block materials.
 {% endhint %}
 
 ### Flowers Populator Example
@@ -67,6 +67,21 @@ icicle:
 
 <table data-card-size="large" data-view="cards"><thead><tr><th></th><th></th><th></th><th data-hidden data-card-cover data-type="files"></th></tr></thead><tbody><tr><td></td><td></td><td></td><td><a href="../.gitbook/assets/obraz_2025-01-04_232133289.png">obraz_2025-01-04_232133289.png</a></td></tr><tr><td></td><td></td><td></td><td><a href="../.gitbook/assets/obraz_2025-01-04_231941587.png">obraz_2025-01-04_231941587.png</a></td></tr></tbody></table>
 
+### Side placement
+
+Use `place_side` to attach a Nexo mushroom to the side of a log. The rule checks the four horizontal neighbours. With `air_only: true`, the mushroom can only occupy an air block.
+
+```yaml
+small_mushroom:
+  worlds: [ world ]
+  minY: 60
+  maxY: 120
+  iterations: "3-6"
+  chance: 0.3
+  place_side: [ OAK_LOG, BIRCH_LOG, SPRUCE_LOG ]
+  air_only: true
+```
+
 ### Biome filters
 
 An empty `biomes` list allows all registered biomes. Vanilla names accept `PLAINS`, `plains` and `minecraft:plains`. For custom biomes, use the full ID:
@@ -75,13 +90,13 @@ An empty `biomes` list allows all registered biomes. Vanilla names accept `PLAIN
 biomes: [ minecraft:plains, nexoaddon:customx ]
 ```
 
-Use `!` to turn the list into an exclusion filter:
+Prefix an ID with `!` to exclude it.
 
 ```yaml
 biomes: [ '!minecraft:desert', '!nexoaddon:toxic_water' ]
 ```
 
-If any entry begins with `!`, every name in the list is treated as excluded. A filter matching no registered biomes causes the populator to be skipped with a warning.
+Positive entries limit placement to the listed biomes. Exclusions take precedence, and a list containing only exclusions allows every other biome. An unknown biome ID causes the entire rule to be skipped with a warning.
 
 ### Random counts and existing chunks
 
@@ -93,6 +108,7 @@ Populators normally affect new chunks. The experimental [`/nexoaddon repopulate`
 
 | Key | Description |
 | --- | --- |
+| `enabled` | Defaults to `true`. The bundled examples are disabled. |
 | `iterations` | Target number of placements per chunk. Defaults to `50`. Accepts an integer or a quoted range. Placement conditions can reduce the actual count. |
 | `worlds` | Worlds where the rule applies. Use `[ all ]` for every world. A rule without a matching world is skipped. |
 | `minY`, `maxY` | Height range used for random placement. Both default to `0`; set them for the intended area. |
@@ -101,12 +117,25 @@ Populators normally affect new chunks. The experimental [`/nexoaddon repopulate`
 | `replace` | Vanilla materials that may be replaced by the configured block. Defaults to an empty list. |
 | `place_on` | Vanilla materials the block or furniture can be placed above. Defaults to an empty list. |
 | `place_below` | Vanilla materials the block or furniture can be placed below. Defaults to an empty list. |
-| `air_only` | Require air at the placement position for `place_on` and `place_below`. Defaults to `false`. |
+| `place_side` | Vanilla materials that can support the target on a horizontal side. |
+| `air_only` | Require air for `place_on`, `place_below` and `place_side`. Defaults to `false`. |
 | `vein_size` | Maximum blocks in a vein. Defaults to `0`, which disables veins. Accepts an integer or a quoted range. |
 | `cluster_chance` | Chance of generating a vein at a selected position. Defaults to `0.0`; use it with a positive `vein_size`. |
 
-For block placement, a valid `replace` match is checked first, followed by `place_on` and then `place_below`.
+Set at least one placement list. NexoAddon checks `replace` first. If it matches, the block can be replaced even with `air_only: true`. Otherwise it checks `air_only`, then `place_on`, `place_below` and `place_side` in that order. Blocks in a vein count towards `iterations`.
 
 ### Replacing every matching block
 
-A negative integer `iterations`, such as `-1`, makes a block rule scan the chunk and replace every material listed in `replace`, subject to the biome filter. This mode does not use the random-placement `minY`, `maxY`, `chance`, `place_on`, `place_below` or vein settings. It does not apply to furniture.
+Set `iterations: -1` to check every position in the configured height range of each selected chunk. The chunk chance, world, biome and placement filters still apply, including for furniture. This mode skips vein generation.
+
+```yaml
+END_STONE:
+  worlds: [ world ]
+  minY: 5
+  maxY: 12
+  iterations: -1
+  chance: 1.0
+  replace: [ STONE ]
+```
+
+This replaces every stone block from Y 5 through Y 12 in new chunks of `world`. Keep the height range narrow when scanning for suitable surfaces.
