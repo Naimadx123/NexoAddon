@@ -12,7 +12,7 @@ The administrative commands below require `nexoaddon.admin`. Opening a custom cr
 /nexoaddon reload
 ```
 
-Reloads the configuration, item components and mechanics, recipes, [mob drops](../mob-drops.md) and populator rules. Custom biome files are regenerated, but adding or changing registered biomes still needs a full server restart.
+Reloads the configuration, item components and mechanics, recipes, [mob drops](../mob-drops.md) and populator rules. This also rereads the schematic files used by [Structure Populators](../populators/structure-populators.md). Custom biome files are regenerated, but adding or changing registered biomes still needs a full server restart.
 
 ### Biomes
 
@@ -39,10 +39,10 @@ Cells containing water, waterlogged blocks or water-filled cauldrons are skipped
 /nexoaddon repopulate #all true
 ```
 
-Reruns the configured biome, block and furniture populators on **loaded, generated chunks** in the chosen world. `#all` selects every loaded world. It does not load or scan the world's other chunks.
+Reruns biome, block and [structure rules](../populators/structure-populators.md) on **loaded, generated chunks** in the chosen world. `#all` selects every loaded world. It does not load or scan the world's other chunks.
 
 {% hint style="warning" %}
-Repopulation is experimental and can change biomes or place additional blocks and furniture in existing areas. Back up the world before using it. The final `true` argument acknowledges the command's experimental-feature notice; without it, nothing is scheduled.
+Repopulation is experimental. It can change biomes and place additional blocks, furniture or entire buildings in existing areas. [Structure reservations](../populators/structure-populators.md#overlap-protection) persist, but `replace_blocks: true` can overwrite player builds. Back up the world first. The final `true` argument acknowledges the warning. Without it, nothing is scheduled.
 {% endhint %}
 
 The number reported is the count of chunks scheduled for processing. The command also works with [automatic populators](../populators/world-generation.md#automatic-populators) disabled. Biome rules use the current biome in each cell, so rerunning a rule limited to plains will skip cells that have already changed to another biome.

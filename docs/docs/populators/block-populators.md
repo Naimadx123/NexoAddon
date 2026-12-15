@@ -8,6 +8,8 @@ Configurations live in `plugins/NexoAddon/populators/block_populator.yml`, or in
 
 Use [Biome Populators](biome-populators.md) to change a chunk's biome. They run before block populators, so block rules can match the newly assigned biome.
 
+To generate a full tree or building from a `.schem` or `.schematic` file, use [Structure Populators](structure-populators.md).
+
 {% hint style="info" %}
 Choose between [automatic population and the NexoAddon generator](world-generation.md). Use a Nexo ID for custom blocks and furniture, or a vanilla material such as `END_STONE`. The placement lists use vanilla block materials.
 {% endhint %}

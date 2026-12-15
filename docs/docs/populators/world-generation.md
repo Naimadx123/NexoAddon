@@ -1,10 +1,18 @@
 ---
-description: Choose how NexoAddon applies biome and block rules to new chunks.
+description: Choose how NexoAddon applies biome, block and structure rules to new chunks.
 ---
 
 # World Generation
 
-For most worlds, create a [biome rule](biome-populators.md) or a [block rule](block-populators.md), include the world in `worlds` and run [`/nexoaddon reload`](../commands/commands.md#reload). Explore new chunks to see the result.
+Choose a populator for what you want to generate. Include the world in the rule's `worlds` list and run [`/nexoaddon reload`](../commands/commands.md#reload). Explore new chunks to see the result.
+
+| Populator | Use it for | File under `plugins/NexoAddon/populators/` |
+| --- | --- | --- |
+| [Biome Populators](biome-populators.md) | Assign vanilla or custom biomes. | `biome_populator.yml` |
+| [Block Populators](block-populators.md) | Place blocks, ore veins, saplings and furniture. | `block_populator.yml` |
+| [Structure Populators](structure-populators.md) | Place trees or buildings from WorldEdit schematics. | `structure_populator.yml` |
+
+In both modes, structures run last. They see the biome and surface left by earlier rules. For example, you can [create a continuous red forest](biome-populators.md#continuous-regions) and [generate custom trees](structure-populators.md#trees-with-weighted-variants) only inside it.
 
 ### Automatic populators
 

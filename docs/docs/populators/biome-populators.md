@@ -139,8 +139,10 @@ ruby_ore:
 
 Put this block rule in `populators/block_populator.yml` or a `.yml` file inside `populators/blocks/`.
 
+You can use the same `biomes` filter in [Structure Populators](structure-populators.md#trees-with-weighted-variants) to generate trees or buildings in the new biome. The filter checks the biome just above the surface at the structure's anchor.
+
 ### Reloading and existing chunks
 
 `/nexoaddon reload` reloads populator rules for future chunk generation. Adding or changing the custom biome itself still requires a full server restart.
 
-Existing chunks keep their biomes. To change a selected area, use [`/minecraft:fillbiome`](../biomes/custom-biomes.md#changing-the-biome-of-an-existing-area). The experimental [`/nexoaddon repopulate`](../commands/commands.md#repopulate) command can rerun populators on loaded chunks, including block and furniture placement.
+Existing chunks keep their biomes. To change a selected area, use [`/minecraft:fillbiome`](../biomes/custom-biomes.md#changing-the-biome-of-an-existing-area). The experimental [`/nexoaddon repopulate`](../commands/commands.md#repopulate) command can rerun populators on loaded chunks, including block, furniture and structure placement.

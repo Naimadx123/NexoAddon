@@ -55,6 +55,7 @@
 * [World Generation](populators/world-generation.md)
 * [Block Populators](populators/block-populators.md)
 * [Biome Populators](populators/biome-populators.md)
+* [Structure Populators](populators/structure-populators.md)
 
 ## Recipes
 

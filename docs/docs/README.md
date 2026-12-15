@@ -6,11 +6,12 @@ description: Backward compatibility and new features for the Nexo plugin!
 
 NexoAddon adds item mechanics, components, recipes and world populators to Nexo. Configure item features in your Nexo item files, and global settings in `plugins/NexoAddon/config.yml`.
 
-Use [mechanics](mechanics/aura.md) to add behaviour to items, custom blocks and furniture. [Custom Biomes](biomes/custom-biomes.md) define registered biomes, while [Block Populators](populators/block-populators.md) and [Biome Populators](populators/biome-populators.md) apply generation rules to your worlds.
+Use [mechanics](mechanics/aura.md) to add behaviour to items, custom blocks and furniture. Register [custom biomes](biomes/custom-biomes.md) and use [world generation rules](populators/world-generation.md) to place biomes, blocks and structures in your worlds.
 
 ### New in 1.20.0-dev
 
-* Render placed [furniture with BetterModel](mechanics/bettermodel.md) and keep the Nexo item in the inventory.
+* Generate [trees and buildings from schematics](populators/structure-populators.md) with weighted variants, random rotation and overlap protection.
+* Render placed [furniture with BetterModel](mechanics/bettermodel.md) and [adjust its position, scale and rotation](mechanics/bettermodel.md#furniture-transforms) in the Nexo item file.
 * Set [custom mob drops](mob-drops.md) for vanilla mobs, MythicMobs and mobs with scoreboard tags.
 * Choose how [world generation](populators/world-generation.md) runs, create [continuous biome regions](populators/biome-populators.md#continuous-regions) and [place blocks on vertical surfaces](populators/block-populators.md#side-placement).
 * Configure [crafting station sounds](mechanics/customcrafting.md#station-sounds), [consume an item with Unstackable](mechanics/unstackable.md#taking-an-item) or change the [furniture bossbar](settings/bossbar.md).
