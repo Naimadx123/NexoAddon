@@ -2,6 +2,7 @@ package zone.vao.nexoAddon.utils;
 
 import com.nexomc.nexo.api.NexoItems;
 import com.nexomc.nexo.items.ItemTemplate;
+import com.nexomc.nexo.mechanics.MechanicsManager;
 import com.nexomc.nexo.utils.NexoYamlKt;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
@@ -153,6 +154,7 @@ public class ItemConfigUtil {
         loadLifesteal(itemSection, mechanic);
         loadSpreadMechanic(itemSection, mechanic);
         loadThorMechanic(itemSection, mechanic);
+        loadEnergyBlastMechanic(itemSection, mechanic);
         loadLiquidMechanic(itemSection, mechanic);
         loadFuelMechanic(itemSection, mechanic);
       });
@@ -749,6 +751,19 @@ public class ItemConfigUtil {
     }
 
     mechanic.setFuel(burnTime, furnaces, section.getString("Mechanics.fuel.leftover"));
+  }
+
+  private static void loadEnergyBlastMechanic(ConfigurationSection section, Mechanics mechanic) {
+    ConfigurationSection blast = section.getConfigurationSection("Mechanics.energyblast");
+    if (blast == null || MechanicsManager.INSTANCE.mechanicFactory("energyblast") != null) return;
+
+    try {
+      EnergyBlast energyBlast = EnergyBlast.parse(blast);
+      mechanic.setEnergyBlast(energyBlast);
+      energyBlast.initializeCharges(NexoItems.itemFromId(mechanic.getId()));
+    } catch (IllegalArgumentException ex) {
+      NexoAddon.getInstance().getLogger().warning("Invalid energyblast on " + mechanic.getId() + ": " + ex.getMessage());
+    }
   }
 
   private static void loadThorMechanic(ConfigurationSection section, Mechanics mechanic) {

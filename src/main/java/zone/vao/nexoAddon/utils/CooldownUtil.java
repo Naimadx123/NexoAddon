@@ -9,21 +9,23 @@ public class CooldownUtil {
   private static final Map<String, Map<UUID, Long>> pools = new ConcurrentHashMap<>();
 
   public static boolean tryConsume(String pool, UUID id, double seconds) {
-    if (pool == null || id == null) return true;
-    if (seconds <= 0) return true;
+    return consumeOrRemainingMillis(pool, id, (long) (seconds * 1000L)) == 0;
+  }
+
+  public static long consumeOrRemainingMillis(String pool, UUID id, long delay) {
+    if (pool == null || id == null || delay <= 0) return 0;
 
     Map<UUID, Long> cooldowns = pools.computeIfAbsent(pool, key -> new ConcurrentHashMap<>());
     long now = System.currentTimeMillis();
-    long readyAt = now + (long) (seconds * 1000L);
-
-    boolean[] consumed = {false};
+    long[] remaining = {0};
     cooldowns.compute(id, (key, current) -> {
-      if (current != null && current > now) return current;
-      consumed[0] = true;
-      return readyAt;
+      if (current != null && current > now) {
+        remaining[0] = current - now;
+        return current;
+      }
+      return now + delay;
     });
-
-    return consumed[0];
+    return remaining[0];
   }
 
   public static void forget(UUID id) {

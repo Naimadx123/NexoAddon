@@ -44,6 +44,7 @@ public class Mechanics {
   private Lifesteal lifesteal;
   private Spread spread;
   private Thor thor;
+  private EnergyBlast energyBlast;
   private Liquid liquid;
   private Fuel fuel;
 
@@ -149,6 +150,10 @@ public class Mechanics {
     this.thor = new Thor(lightningBoltsAmount, randomLocationVariation, delay);
   }
 
+  public void setEnergyBlast(EnergyBlast energyBlast) {
+    this.energyBlast = energyBlast;
+  }
+
   public void setLiquid(Liquid liquid) {
     this.liquid = liquid;
   }
@@ -171,6 +176,7 @@ public class Mechanics {
     registerListener(new DropExperience.DropExperienceListener(), plugin);
 
     registerListener(new Enchantify.EnchantifyListener(), plugin);
+    registerListener(new EnergyBlast.EnergyBlastListener(), plugin);
     registerListener(new Fuel.FuelListener(), plugin);
 
     registerListener(new Infested.InfestedListener(), plugin);

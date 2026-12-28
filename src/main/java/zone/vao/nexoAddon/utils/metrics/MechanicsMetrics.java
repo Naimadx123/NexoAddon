@@ -36,6 +36,7 @@ public class MechanicsMetrics {
       Map.entry("Lifesteal", mechanic -> mechanic.getLifesteal() != null),
       Map.entry("Spread", mechanic -> mechanic.getSpread() != null),
       Map.entry("Thor", mechanic -> mechanic.getThor() != null),
+      Map.entry("EnergyBlast", mechanic -> mechanic.getEnergyBlast() != null),
       Map.entry("Liquid", mechanic -> mechanic.getLiquid() != null),
       Map.entry("Fuel", mechanic -> mechanic.getFuel() != null)
   );
