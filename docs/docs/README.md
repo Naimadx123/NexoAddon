@@ -10,7 +10,7 @@ Use [mechanics](mechanics/aura.md) to add behaviour to items, custom blocks and 
 
 ### New in 1.20.0-dev
 
-* Fire an [EnergyBlast](mechanics/energyblast.md) with fixed damage or a percentage of the target's maximum health. Choose whether armour reduces the damage.
+* Fire an [EnergyBlast](mechanics/energyblast.md) with fixed damage or a percentage of the target's maximum or current health. Choose whether armour reduces the damage.
 * Generate [trees and buildings from schematics](populators/structure-populators.md) with weighted variants, random rotation and overlap protection.
 * Render placed [furniture with BetterModel](mechanics/bettermodel.md) and [adjust its position, scale and rotation](mechanics/bettermodel.md#furniture-transforms) in the Nexo item file.
 * Set [custom mob drops](mob-drops.md) for vanilla mobs, MythicMobs and mobs with scoreboard tags.
