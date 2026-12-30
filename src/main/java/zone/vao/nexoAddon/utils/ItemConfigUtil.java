@@ -755,12 +755,21 @@ public class ItemConfigUtil {
 
   private static void loadEnergyBlastMechanic(ConfigurationSection section, Mechanics mechanic) {
     ConfigurationSection blast = section.getConfigurationSection("Mechanics.energyblast");
-    if (blast == null || MechanicsManager.INSTANCE.mechanicFactory("energyblast") != null) return;
+    if (blast == null) return;
+    if (MechanicsManager.INSTANCE.mechanicFactory("energyblast") != null) {
+      if (NexoAddon.isDebug) NexoAddon.getInstance().getLogger().info("[EnergyBlast] " + mechanic.getId()
+          + " handled by Nexo's registered energyblast factory");
+      return;
+    }
 
     try {
       EnergyBlast energyBlast = EnergyBlast.parse(blast);
       mechanic.setEnergyBlast(energyBlast);
       energyBlast.initializeCharges(NexoItems.itemFromId(mechanic.getId()));
+      if (NexoAddon.isDebug) NexoAddon.getInstance().getLogger().info("[EnergyBlast] loaded " + mechanic.getId()
+          + " damage=" + energyBlast.damage() + ", damage_percentage=" + energyBlast.damagePercentage()
+          + ", use_current_health=" + energyBlast.useCurrentHealth()
+          + ", ignore_armor=" + energyBlast.ignoreArmor());
     } catch (IllegalArgumentException ex) {
       NexoAddon.getInstance().getLogger().warning("Invalid energyblast on " + mechanic.getId() + ": " + ex.getMessage());
     }
