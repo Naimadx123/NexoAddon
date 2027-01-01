@@ -11,6 +11,7 @@ import lombok.Getter;
 import lombok.Setter;
 import org.bukkit.*;
 import org.bukkit.configuration.file.FileConfiguration;
+import org.bukkit.entity.Player;
 import org.bukkit.event.Listener;
 import org.bukkit.generator.ChunkGenerator;
 import org.bukkit.inventory.ItemStack;
@@ -67,7 +68,7 @@ public final class NexoAddon extends JavaPlugin {
   public Map<String, Components> components = new HashMap<>();
   public Map<String, Mechanics> mechanics = new HashMap<>();
   private Map<String, ItemStack> skulls = new HashMap<>();
-  public Map<UUID, BossBarUtil> bossBars = new HashMap<>();
+  public final Map<UUID, BossBarUtil> bossBars = new ConcurrentHashMap<>();
   public FileConfiguration globalConfig;
   private final BoundaryGuard boundaryGuard = new BoundaryGuard();
   public PopulatorsConfigUtil populatorsConfig;
@@ -134,7 +135,8 @@ public final class NexoAddon extends JavaPlugin {
     particleEffectManager.startAuraEffectTask();
     initializeMetrics();
     reportCustomBiomes();
-    initializePopulators();
+    // Nexo may still be waiting for other plugins to register their items.
+    initializePopulators(!NexoItems.itemNames().isEmpty());
     BossBarUtil.setupConfig();
     getLogger().info("NexoAddon enabled!");
   }
@@ -143,7 +145,7 @@ public final class NexoAddon extends JavaPlugin {
   public void onDisable() {
     if (betterModelHook != null) betterModelHook.close();
     boundaryGuard.close();
-    bossBars.values().forEach(BossBarUtil::removeBar);
+    clearFurnitureBars();
     clearPopulators();
     if(packeteventsLoaded)
       PacketEvents.getAPI().getEventManager().unregisterListener(packetListenerCommon);
@@ -167,6 +169,19 @@ public final class NexoAddon extends JavaPlugin {
     BreakCascade.clearAll();
   }
 
+  private void clearFurnitureBars() {
+    bossBars.forEach((id, bar) -> {
+      if (!bossBars.remove(id, bar)) return;
+      Player player = Bukkit.getPlayer(id);
+      if (player == null) return;
+      if (!isEnabled() || Bukkit.isOwnedByCurrentRegion(player)) {
+        bar.removeFromPlayer(player);
+      } else {
+        player.getScheduler().run(this, task -> bar.removeFromPlayer(player), null);
+      }
+    });
+  }
+
   @Override
   public ChunkGenerator getDefaultWorldGenerator(@NotNull String worldName, String id) {
     return new CustomChunkGenerator(populatorManager);
@@ -176,13 +191,14 @@ public final class NexoAddon extends JavaPlugin {
     reloadConfig();
     globalConfig = getConfig();
     isDebug = globalConfig.getBoolean("debug", false);
+    BossBarUtil.setupConfig();
+    clearFurnitureBars();
     Bukkit.getGlobalRegionScheduler().run(this, init -> {
       initializePopulators();
     });
     regenerateCustomBiomes();
     reloadNexoFiles();
     loadComponentsIfSupported();
-    bossBars.values().forEach(BossBarUtil::removeBar);
     RecipeManager.clearRegisteredRecipes();
     RecipesUtil.loadRecipes();
     mobDropManager.load();
@@ -207,7 +223,6 @@ public final class NexoAddon extends JavaPlugin {
         }
       }
     }, 10L);
-    BossBarUtil.setupConfig();
   }
 
   private void initializeCommandManager() {
@@ -237,7 +252,11 @@ public final class NexoAddon extends JavaPlugin {
   }
 
   public void initializePopulators() {
-    populatorsConfig = new PopulatorsConfigUtil(getDataFolder(), getClassLoader(), getLogger());
+    initializePopulators(true);
+  }
+
+  private void initializePopulators(boolean nexoItemsReady) {
+    populatorsConfig = new PopulatorsConfigUtil(getDataFolder(), getClassLoader(), getLogger(), nexoItemsReady);
     populatorManager.reload(populatorsConfig);
   }
 
