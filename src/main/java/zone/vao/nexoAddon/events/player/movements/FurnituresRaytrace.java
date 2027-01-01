@@ -3,7 +3,6 @@ package zone.vao.nexoAddon.events.player.movements;
 import com.nexomc.nexo.api.NexoItems;
 import com.nexomc.nexo.items.ItemBuilder;
 import com.nexomc.nexo.mechanics.furniture.FurnitureMechanic;
-
 import net.kyori.adventure.text.Component;
 import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerMoveEvent;
@@ -15,29 +14,22 @@ public class FurnituresRaytrace {
 
   public static void onFurnituresRaytrace(PlayerMoveEvent event){
     Player player = event.getPlayer();
+    var bars = NexoAddon.getInstance().getBossBars();
     FurnitureMechanic fm = RayTraceUtil.ray(player);
     if(fm == null){
-      BossBarUtil bossBar = NexoAddon.getInstance().getBossBars().get(player.getUniqueId());
-      if(bossBar!=null) {
-        bossBar.removeFromPlayer(player);
-        NexoAddon.getInstance().getBossBars().remove(player.getUniqueId());
-      }
+      BossBarUtil bossBar = bars.remove(player.getUniqueId());
+      if (bossBar != null) bossBar.removeFromPlayer(player);
       return;
     }
     ItemBuilder itemBuilder = NexoItems.itemFromId(fm.getItemID());
-    Component name = null;
-    if(itemBuilder != null && itemBuilder.getItemName() != null) {
-      name = itemBuilder.getItemName();
-    } else {
-      name = Component.text(fm.getItemID());
-    }
-
-    BossBarUtil bossBar = NexoAddon.getInstance().getBossBars().get(player.getUniqueId());
-    if(bossBar == null) {
-      bossBar = new BossBarUtil(name);
-      NexoAddon.getInstance().getBossBars().put(player.getUniqueId(), bossBar);
-      bossBar.sendToPlayer(player);
-    }
-    bossBar.setMessage(name);
+    Component name = itemBuilder != null && itemBuilder.getItemName() != null
+        ? itemBuilder.getItemName() : Component.text(fm.getItemID());
+    BossBarUtil bossBar = bars.computeIfAbsent(player.getUniqueId(), id -> {
+      if (!BossBarUtil.isEnabled()) return null;
+      BossBarUtil created = new BossBarUtil(name);
+      created.sendToPlayer(player);
+      return created;
+    });
+    if (bossBar != null) bossBar.setMessage(name);
   }
 }
