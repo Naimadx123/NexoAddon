@@ -3,6 +3,7 @@ package zone.vao.nexoAddon.utils;
 import com.nexomc.nexo.api.NexoBlocks;
 import com.nexomc.nexo.api.NexoFurniture;
 import com.nexomc.nexo.mechanics.custom_block.CustomBlockMechanic;
+import com.nexomc.nexo.mechanics.custom_block.noteblock.NoteBlockMechanic;
 import com.nexomc.nexo.mechanics.custom_block.stringblock.StringBlockMechanic;
 import com.nexomc.nexo.mechanics.furniture.FurnitureMechanic;
 import org.bukkit.Material;
@@ -30,8 +31,14 @@ public class PopulatorsConfigUtil {
   private final File schematicsDir;
   private final ClassLoader pluginClassLoader;
   private final Logger logger;
+  private final boolean nexoItemsReady;
 
   public PopulatorsConfigUtil(File pluginDirectory, ClassLoader pluginClassLoader, Logger logger) {
+    this(pluginDirectory, pluginClassLoader, logger, true);
+  }
+
+  public PopulatorsConfigUtil(File pluginDirectory, ClassLoader pluginClassLoader, Logger logger, boolean nexoItemsReady) {
+    this.nexoItemsReady = nexoItemsReady;
     populatorsDir = new File(pluginDirectory, "populators");
     blocksDir = new File(populatorsDir, "blocks");
     biomesDir = new File(populatorsDir, "biomes");
@@ -84,6 +91,8 @@ public class PopulatorsConfigUtil {
       for (String id : config.getKeys(false)) {
         ConfigurationSection section = config.getConfigurationSection(id);
         if (section == null || !section.getBoolean("enabled", true)) continue;
+        // Keep vanilla world generation available until NexoItemsLoadedEvent reloads all rules.
+        if (!nexoItemsReady && Material.matchMaterial(id) == null) continue;
         try {
           int minY = integer(section, "minY", 0);
           int maxY = integer(section, "maxY", 0);
@@ -218,15 +227,22 @@ public class PopulatorsConfigUtil {
   private record BiomeGeneration(boolean noise, int scale, long seed) {}
 
   private PopulatorItem item(String id) {
-    CustomBlockMechanic block = NexoBlocks.customBlockMechanic(id);
+    CustomBlockMechanic block = nexoItemsReady ? NexoBlocks.customBlockMechanic(id) : null;
     if (block != null) {
+      // Nexo only assigns models to the children of a directional note block.
+      if (block instanceof NoteBlockMechanic note && note.getDirectional() != null && note.getDirectional().isParentBlock()) {
+        return PopulatorItem.directional(id, face -> {
+          NoteBlockMechanic child = note.getDirectional().directionMechanic(face, null);
+          return child == null ? null : child.getBlockData();
+        });
+      }
       StringBlockMechanic string = NexoBlocks.stringMechanic(id);
       if (block.getBlockData() == null) throw new IllegalArgumentException("Custom block has no block data");
       return new PopulatorItem(id, block.getBlockData().clone(),
           string != null && string.getTall() ? Material.TRIPWIRE.createBlockData() : null, null,
           string != null && string.isSapling() ? string.sapling().getNaturalGrowthTime() : null);
     }
-    FurnitureMechanic furniture = NexoFurniture.furnitureMechanic(id);
+    FurnitureMechanic furniture = nexoItemsReady ? NexoFurniture.furnitureMechanic(id) : null;
     if (furniture != null) return new PopulatorItem(id, null, null, furniture, null);
     Material material = Material.matchMaterial(id);
     if (material == null || !material.isBlock()) throw new IllegalArgumentException("Unknown block or furniture ID");
