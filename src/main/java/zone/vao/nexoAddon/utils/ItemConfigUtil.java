@@ -463,7 +463,14 @@ public class ItemConfigUtil {
 
   private static void loadBlockAuraMechanic(ConfigurationSection section, Mechanics mechanic) {
     if (section.contains("Mechanics.block_aura.particle")) {
-      Particle particle = Particle.valueOf(section.getString("Mechanics.block_aura.particle", "FLAME").toUpperCase());
+      Particle particle;
+      try {
+        particle = Particle.valueOf(section.getString("Mechanics.block_aura.particle", "FLAME").trim().toUpperCase(Locale.ROOT));
+        BlockAura.particleData(particle);
+      } catch (IllegalArgumentException exception) {
+        NexoAddon.getInstance().getLogger().warning("Skipping block_aura on `" + mechanic.getId() + "`: " + exception.getMessage());
+        return;
+      }
       String xOffset = section.getString("Mechanics.block_aura.xOffset", "0.5");
       String yOffset = section.getString("Mechanics.block_aura.yOffset", "0.5");
       String zOffset = section.getString("Mechanics.block_aura.zOffset", "0.5");

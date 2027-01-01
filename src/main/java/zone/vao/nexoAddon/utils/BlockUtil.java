@@ -19,6 +19,7 @@ import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import zone.vao.nexoAddon.NexoAddon;
 import zone.vao.nexoAddon.items.Mechanics;
+import zone.vao.nexoAddon.items.mechanics.BlockAura;
 import zone.vao.nexoAddon.items.mechanics.Decay;
 import zone.vao.nexoAddon.items.mechanics.Spread;
 
@@ -313,6 +314,7 @@ public class BlockUtil {
   }
 
   public static void startBlockAura(Particle particle, Location location, String xOffsetRange, String yOffsetRange, String zOffsetRange, int amount, double deltaX, double deltaY, double deltaZ, double speed, boolean force) {
+    Particle.DustOptions particleData = BlockAura.particleData(particle);
     ScheduledTask task = Bukkit.getRegionScheduler().runAtFixedRate(NexoAddon.getInstance(), location, aura -> {
       World world = location.getWorld();
       if (!NexoBlocks.isCustomBlock(location.getBlock()) && !NexoFurniture.isFurniture(location)) {
@@ -331,7 +333,7 @@ public class BlockUtil {
             amount,
             deltaX, deltaY, deltaZ,
             speed,
-            null,
+            particleData,
             force
         );
       }

@@ -8,10 +8,7 @@ import com.nexomc.nexo.api.events.furniture.NexoFurnitureBreakEvent;
 import com.nexomc.nexo.api.events.furniture.NexoFurniturePlaceEvent;
 import com.nexomc.nexo.mechanics.custom_block.CustomBlockMechanic;
 import com.nexomc.nexo.mechanics.furniture.FurnitureMechanic;
-import org.bukkit.Bukkit;
-import org.bukkit.Location;
-import org.bukkit.NamespacedKey;
-import org.bukkit.Particle;
+import org.bukkit.*;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.world.ChunkLoadEvent;
@@ -22,6 +19,13 @@ import zone.vao.nexoAddon.items.Mechanics;
 import zone.vao.nexoAddon.utils.BlockUtil;
 
 public record BlockAura(Particle particle, String xOffset, String yOffset, String zOffset, int amount, double deltaX, double deltaY, double deltaZ, double speed, boolean force) {
+
+  public static Particle.DustOptions particleData(Particle particle) {
+    if (particle == Particle.DUST) return new Particle.DustOptions(Color.RED, 1.0f);
+    if (particle == Particle.DUST_COLOR_TRANSITION) return new Particle.DustTransition(Color.RED, Color.WHITE, 1.0f);
+    if (particle.getDataType() != Void.class) throw new IllegalArgumentException(particle + " requires extra particle data");
+    return null;
+  }
 
   public static class BlockAuraListener implements Listener {
 
