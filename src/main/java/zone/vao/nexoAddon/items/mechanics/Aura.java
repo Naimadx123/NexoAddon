@@ -9,12 +9,16 @@ public record Aura(Particle particle, String type, Expression[] custom, int poin
   public static final String[] VARIABLES = {"x", "y", "z", "angle", "angle2", "yaw", "pitch", "time", "Math_PI"};
 
   public static Expression[] compile(String formula) {
+    return compile(formula, VARIABLES);
+  }
+
+  static Expression[] compile(String formula, String... variables) {
     String[] components = splitComponents(formula);
     if (components == null) return null;
 
     Expression[] compiled = new Expression[3];
     for (int i = 0; i < 3; i++) {
-      compiled[i] = new ExpressionBuilder(components[i]).variables(VARIABLES).build();
+      compiled[i] = new ExpressionBuilder(components[i]).variables(variables).build();
     }
     return compiled;
   }

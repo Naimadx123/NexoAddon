@@ -774,7 +774,10 @@ public class ItemConfigUtil {
       mechanic.setEnergyBlast(energyBlast);
       energyBlast.initializeCharges(NexoItems.itemFromId(mechanic.getId()));
       if (NexoAddon.isDebug) NexoAddon.getInstance().getLogger().info("[EnergyBlast] loaded " + mechanic.getId()
-          + " damage=" + energyBlast.damage() + ", damage_percentage=" + energyBlast.damagePercentage()
+          + " shape=" + energyBlast.shape() + ", speed=" + (energyBlast.speed() == 0 ? "instant" : energyBlast.speed())
+          + (energyBlast.trajectory() == null ? ", arc_angle=" + energyBlast.arcAngle()
+              : ", use_pitch=" + energyBlast.trajectory().usePitch() + ", path_length=" + energyBlast.trajectory().distance())
+          + ", damage=" + energyBlast.damage() + ", damage_percentage=" + energyBlast.damagePercentage()
           + ", use_current_health=" + energyBlast.useCurrentHealth()
           + ", ignore_armor=" + energyBlast.ignoreArmor());
     } catch (IllegalArgumentException ex) {
