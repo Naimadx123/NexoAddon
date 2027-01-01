@@ -84,6 +84,33 @@ small_mushroom:
   air_only: true
 ```
 
+### Directional blocks
+
+Use the parent Nexo item ID for a directional note block. NexoAddon chooses the model variant from the placement face. For example, if `maple_poplar_log` has `Mechanics.custom_block.directional.type` set to `LOG`, this rule replaces matching logs with the vertical variant defined by `y_variation`.
+
+```yaml
+maple_poplar_log:
+  worlds: [ Wilderness ]
+  biomes: [ DAPPLED_FOREST ]
+  minY: 0
+  maxY: 180
+  iterations: 10
+  chance: 0.3
+  replace: [ POPLAR_LOG ]
+```
+
+Use a biome and material available on your server version. The variation numbers belong in the Nexo item definition. The populator only needs the item ID.
+
+| Placement rule | Face used to select the variant |
+| --- | --- |
+| `replace`, `place_on` | Up, even when the replaced log was horizontal. |
+| `place_below` | Down. |
+| `place_side` | The horizontal face pointing away from the supporting block. |
+
+If the requested face is unavailable, NexoAddon tries the up variant, then north. If neither default exists, it skips the rule with a warning.
+
+At startup, NexoAddon can load vanilla rules while Nexo is still registering items. It reloads the rules once Nexo finishes. Check newly generated chunks after the server starts. Existing blocks keep their previous variants.
+
 ### Biome filters
 
 An empty `biomes` list allows all registered biomes. Vanilla names accept `PLAINS`, `plains` and `minecraft:plains`. For custom biomes, use the full ID:

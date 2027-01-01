@@ -1,16 +1,26 @@
 ---
-description: BlockAura mechanic.
+description: Display particles around custom blocks and furniture.
 ---
 
 # BlockAura
 
-The Block Aura Mechanic allows you to add particle effects to your custom block or furniture like the Campfire or the Cherry Blossom
+Add `block_aura` to a custom block or furniture item to show particles while it is placed. The effect resumes when the chunk loads and stops when the block or furniture is broken.
 
-{% hint style="info" %}
-Works on both **custom blocks** and **furniture**. The particle effect is spawned when the block/furniture is placed, restored automatically on chunk load, and removed when it is broken.
-{% endhint %}
+### Dust particles
 
-### Example of a campfire effect:
+Use `DUST` for red dust or `DUST_COLOR_TRANSITION` for dust that fades from red to white. Both use a fixed size of `1`. BlockAura supplies the colours and size automatically.
+
+```yaml
+Mechanics:
+  block_aura:
+    particle: DUST_COLOR_TRANSITION
+    yOffset: 1.1
+    amount: 4
+```
+
+Particle names are case-insensitive. You can also use any particle that needs no extra data. If a name is unknown or the particle requires other data, NexoAddon skips the aura and logs a warning with the item ID.
+
+### Campfire smoke
 
 ```yaml
 Mechanics:
