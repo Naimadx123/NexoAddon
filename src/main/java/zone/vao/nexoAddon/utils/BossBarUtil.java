@@ -1,15 +1,15 @@
 package zone.vao.nexoAddon.utils;
 
-import org.bukkit.entity.Player;
-
-import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.entity.Player;
 import zone.vao.nexoAddon.NexoAddon;
 
 public class BossBarUtil {
 
   private final BossBar bossBar;
+  private static volatile boolean enabled;
   private static BossBar.Color COLOR = BossBar.Color.WHITE;
   private static BossBar.Overlay OVERLAY = BossBar.Overlay.PROGRESS;
 
@@ -17,7 +17,18 @@ public class BossBarUtil {
     bossBar = BossBar.bossBar(message, 1.0f, COLOR, OVERLAY);
   }
 
+  public static boolean isEnabled() {
+    return enabled;
+  }
+
+  static boolean readEnabled(ConfigurationSection config) {
+    if (config.get("boss_bar") instanceof Boolean legacy) return legacy;
+    return config.getBoolean("boss_bar.enabled", false);
+  }
+
   public static void setupConfig() {
+    enabled = readEnabled(NexoAddon.getInstance().getGlobalConfig());
+    if (!enabled) return;
     String configValue = null;
     try {
       configValue = NexoAddon.getInstance().getGlobalConfig().getString("boss_bar.color", "WHITE");
@@ -52,13 +63,5 @@ public class BossBarUtil {
 
   public void setMessage(Component message) {
     bossBar.name(message);
-  }
-
-  public void removeBar() {
-    bossBar.viewers().forEach(viewer -> {
-      if (viewer instanceof Audience audience) {
-        bossBar.removeViewer(audience);
-      }
-    });
   }
 }
